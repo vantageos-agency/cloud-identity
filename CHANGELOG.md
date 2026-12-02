@@ -5,6 +5,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.39.1] - 2026-12-02
+
+### Security
+- Evaluated adding `form-action 'self'` to the org-picker CSP (defense in depth) and **dropped it**: the directive blocks the 302 redirect to the OAuth client's `redirect_uri` after the picker POST in Chrome, breaking the authorization flow. `form-action` constrains form submission targets, and the picker POST legitimately redirects cross-origin to the client callback. The org-picker CSP remains `default-src 'none'`, hashed inline style only, `base-uri 'none'`, `frame-ancestors 'none'`. `test/authorize-runtime.test.ts` asserts the directive is absent (Eta REVISE #83).
+
 ## [0.39.0] - 2026-11-25
 
 ### Added

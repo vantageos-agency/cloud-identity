@@ -397,6 +397,7 @@ describe("org picker", () => {
     expect(csp).toContain("default-src 'none'");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("base-uri 'none'");
+    expect(csp).not.toContain("form-action 'self'");
     expect(csp).not.toMatch(/unsafe-inline|script-src/);
     const html = renderOrgPicker(pickerModel(), { productName: "P" });
     const style = /<style>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? "";
