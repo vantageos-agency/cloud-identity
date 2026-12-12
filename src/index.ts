@@ -54,6 +54,14 @@ export {
   tenantFromIdentityOrAbsent,
 } from "./tenant-from-identity.js";
 export type { IdentityTenantAbsenceReason, IdentityTenantResolution } from "./tenant-from-identity.js";
+// Tenancy guard: a host's public functions declare no argument key outside an allowlist
+export { hostArgsOutsideAllowlist, assertHostArgsWithinAllowlist } from "./host-args-allowlist.js";
+export type {
+  HostArgsReport,
+  HostArgsSkipped,
+  HostArgsViolation,
+  HostArgsViolationKind,
+} from "./host-args-allowlist.js";
 export type {
   TenantAbsence,
   TenantAbsenceReason,
