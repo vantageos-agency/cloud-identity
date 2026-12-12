@@ -58,6 +58,10 @@ describe("OAuthCtx without fromAllowList: type level", () => {
       moduleResolution: ts.ModuleResolutionKind.Bundler,
       skipLibCheck: true,
       noEmit: true,
+      // Without these two, TypeScript looks for @types relative to process.cwd(): a run
+      // started from any other directory lost @types/node and failed on "Buffer".
+      types: ["node"],
+      typeRoots: [resolve(REPO_ROOT, "node_modules/@types")],
     });
     const diagnostics = ts
       .getPreEmitDiagnostics(program)
