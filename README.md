@@ -118,13 +118,16 @@ The long-form guides live in `docs/`, one page per topic:
   absence and never falls through. `organizationId` is not read.
 - `hostArgsOutsideAllowlist(module, allowlist)` and
   `assertHostArgsWithinAllowlist(module, allowlist)` — the tenancy guard on a
-  host's declared argument KEYS. Each public Convex-style function's top-level
-  argument keys must equal an allowlist, so a wrapper taking the caller's
-  tenant under any name (not only `tenantId`) fails. Root and
+  host's declared argument KEY PATHS. Every field path of each public
+  Convex-style function (`environment`, `models.drafting`, `items[].sub`, at
+  any depth) must be in an allowlist, so a wrapper taking the caller's tenant
+  under any name (not only `tenantId`), at the top level or inside an object
+  the function already accepts, fails; a `record` or `any` field is reported
+  unless declared opaque with `<path>.*`. Root and
   `./host-args-allowlist`; no `convex` dependency. Returns
   `HostArgsReport` (`{ violations: HostArgsViolation[], skipped: HostArgsSkipped[] }`);
-  `HostArgsViolationKind` is `undeclared-function`, `extra-keys`,
-  `args-not-object` or `stale-allowlist-entry`. See
+  `HostArgsViolationKind` is `undeclared-function`, `extra-paths`,
+  `opaque-field`, `args-not-object` or `stale-allowlist-entry`. See
   [docs/host-args-allowlist.md](https://github.com/vantageos-agency/cloud-identity/blob/main/docs/host-args-allowlist.md).
 - `requireHumanRole(session, required)` — asserts the VERIFIED session
   carries `required` (a `HumanAccountRole` or a list of them, exact match, no
