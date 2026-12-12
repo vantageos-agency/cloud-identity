@@ -137,6 +137,9 @@ describe("principal-by-id — no exported function accepts a name as identity", 
         moduleResolution: ts.ModuleResolutionKind.Bundler,
         skipLibCheck: true,
         noEmit: true,
+        // Same as optional-name-lists: read @types from the repository, never from process.cwd().
+        types: ["node"],
+        typeRoots: [resolve(REPO_ROOT, "node_modules/@types")],
       },
     );
     checker = program.getTypeChecker();
