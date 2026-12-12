@@ -5,6 +5,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-12
+
+### Added
+- `hostArgsOutsideAllowlist(module, allowlist)` and `assertHostArgsWithinAllowlist(module, allowlist)` (root and the new `./host-args-allowlist` subpath, `import` + `require`), with the types `HostArgsReport`, `HostArgsViolation`, `HostArgsViolationKind`, `HostArgsSkipped`: a shared, fail-closed assertion that every public host function declares no top-level argument key outside an allowlist. It closes the gap a test matching only an argument named `tenantId` leaves open (a wrapper taking the caller's tenant as `org`). Violations: `undeclared-function`, `extra-keys`, `args-not-object` (including `{"type":"any"}`), `stale-allowlist-entry`; internal functions and non-function exports are listed as skipped. Duck-typed on `exportArgs()` / `isInternal`; no `convex` dependency. Keys only: nested fields are not inspected. `test/host-args-allowlist.test.ts`, `docs/host-args-allowlist.md`.
+
 ## [0.39.1] - 2026-12-02
 
 ### Security

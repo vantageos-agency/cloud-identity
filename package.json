@@ -1,6 +1,6 @@
 {
   "name": "@vantageos/cloud-identity",
-  "version": "0.39.1",
+  "version": "0.40.0",
   "description": "Framework-agnostic identity + scope-filter primitives for VantagePeers Cloud (multi-tenant MCP).",
   "type": "module",
   "main": "./dist/index.js",
@@ -423,6 +423,17 @@
         "default": "./dist/cjs/tenant-from-identity.js"
       },
       "default": "./dist/tenant-from-identity.js"
+    },
+    "./host-args-allowlist": {
+      "import": {
+        "types": "./dist/host-args-allowlist.d.ts",
+        "default": "./dist/host-args-allowlist.js"
+      },
+      "require": {
+        "types": "./dist/cjs/host-args-allowlist.d.ts",
+        "default": "./dist/cjs/host-args-allowlist.js"
+      },
+      "default": "./dist/host-args-allowlist.js"
     }
   },
   "files": [

@@ -116,6 +116,16 @@ The long-form guides live in `docs/`, one page per topic:
   `org_id`, `orgId`, nested `o.id` that is not null/undefined decides; an
   invalid value there (empty, non-string, not a Clerk `org_` ID) is an
   absence and never falls through. `organizationId` is not read.
+- `hostArgsOutsideAllowlist(module, allowlist)` and
+  `assertHostArgsWithinAllowlist(module, allowlist)` — the tenancy guard on a
+  host's declared argument KEYS. Each public Convex-style function's top-level
+  argument keys must equal an allowlist, so a wrapper taking the caller's
+  tenant under any name (not only `tenantId`) fails. Root and
+  `./host-args-allowlist`; no `convex` dependency. Returns
+  `HostArgsReport` (`{ violations: HostArgsViolation[], skipped: HostArgsSkipped[] }`);
+  `HostArgsViolationKind` is `undeclared-function`, `extra-keys`,
+  `args-not-object` or `stale-allowlist-entry`. See
+  [docs/host-args-allowlist.md](https://github.com/vantageos-agency/cloud-identity/blob/main/docs/host-args-allowlist.md).
 - `requireHumanRole(session, required)` — asserts the VERIFIED session
   carries `required` (a `HumanAccountRole` or a list of them, exact match, no
   hierarchy) and returns the resolved identity; throws otherwise. The role is
