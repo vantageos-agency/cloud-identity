@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
@@ -51,6 +52,14 @@ function refusalOf(fn: () => void) {
 describe("OAuthCtx without fromAllowList: type level", () => {
   it("a context and a mapping row without the name lists type-check", () => {
     const fixture = resolve(REPO_ROOT, "test/fixtures/optional-name-lists.typecheck.ts");
+    // Fail closed on the environment, by name: the program below reads @types/node from the
+    // repository's own node_modules, whatever directory the run was started from. A checkout
+    // without it (devDependencies omitted) is refused here, never reported as a type error.
+    const typeRoot = resolve(REPO_ROOT, "node_modules/@types");
+    expect(
+      existsSync(resolve(typeRoot, "node/package.json")),
+      `@types/node is not installed under ${typeRoot}: run \`npm ci\` with devDependencies`,
+    ).toBe(true);
     const program = ts.createProgram([fixture], {
       strict: true,
       target: ts.ScriptTarget.ES2022,
@@ -61,7 +70,7 @@ describe("OAuthCtx without fromAllowList: type level", () => {
       // Without these two, TypeScript looks for @types relative to process.cwd(): a run
       // started from any other directory lost @types/node and failed on "Buffer".
       types: ["node"],
-      typeRoots: [resolve(REPO_ROOT, "node_modules/@types")],
+      typeRoots: [typeRoot],
     });
     const diagnostics = ts
       .getPreEmitDiagnostics(program)
