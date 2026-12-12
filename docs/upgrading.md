@@ -7,7 +7,7 @@ Part of the `@vantageos/cloud-identity` documentation. Start at the [README](../
 **This release is purely additive — nothing you already call changes.** It adds
 `hostArgsOutsideAllowlist` and `assertHostArgsWithinAllowlist` (root and
 `./host-args-allowlist`). Adopt them by calling the assertion once in a host
-test with the allowlist of each public function's top-level argument keys; see
+test with the allowlist of each public function's argument key paths (every leaf field, at any depth); see
 [host-args-allowlist.md](host-args-allowlist.md).
 
 ## Upgrading to 0.4.0
