@@ -82,6 +82,7 @@ The long-form guides live in `docs/`, one page per topic:
 - [Clerk membership sync](https://github.com/vantageos-agency/cloud-identity/blob/main/docs/membership-sync.md): syncing Clerk memberships (0.21.6), HMAC-signed bodies (`/hmac-signature`, 0.28.0) and the no-organisation refusal (`/identity-refusal`, 0.32.0).
 - [Agents: acting claims and tool roles](https://github.com/vantageos-agency/cloud-identity/blob/main/docs/agent-tools.md): whether a typed name may act as the agent (`/acting-claim`, 0.22.0), and which tools an agent may see and call (`/tool-role`, 0.33.0).
 - [Verifying a private_key_jwt client assertion](https://github.com/vantageos-agency/cloud-identity/blob/main/docs/client-assertion.md): a CIMD client's signed `/token` assertion, RS256 only, keys fetched through an SSRF guard, each `jti` accepted once (`/client-assertion`, 0.34.0, Node only).
+- [Domain-restricted Google sign-in](https://github.com/vantageos-agency/cloud-identity/blob/main/docs/google-domain-session.md): an application that admits only its own Google Workspace domains and issues its own RS256 session token, with the JWKS a backend verifies it by (`/google-domain-session`, 0.41.0).
 - [Upgrading](https://github.com/vantageos-agency/cloud-identity/blob/main/docs/upgrading.md): upgrade guides for 0.3.0 (breaking: the scope context is required) and 0.4.0 (additive).
 
 ## What each function does

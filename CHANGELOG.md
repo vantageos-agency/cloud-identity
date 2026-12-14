@@ -5,6 +5,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-14
+
+### Added
+- `createGoogleDomainSession(config)`, `checkGoogleDomainClaims(payload, allowedDomains)`, the error `GoogleDomainSessionError` and the types `GoogleDomainSessionConfig`, `GoogleDomainSession`, `GoogleDomainAccount`, `GoogleSignInResult`, `SessionResult`, `VerifiedSession`, `GoogleDomainRefusalReason`, `GoogleDomainConfigReason` (new `./google-domain-session` subpath, `import` + `require`; not re-exported from the root): domain-restricted Google sign-in with an application-issued RS256 session token. Verifies a Google ID token (Google's keys, issuer, the caller's client id), then admits only a verified email whose Google-signed `hd` is in the caller's allowed list and matches the email's domain; signs and verifies the session token; publishes the JWKS a backend such as Convex `customJwt` fetches. Every business value comes from the caller; an empty allowed list or a missing value throws at construction. Moved from the Pujol renamer viewer, where it was written locally. New runtime dependency `jose` (^6.3.1). `test/google-domain-session.test.ts`, `docs/google-domain-session.md`.
+
 ## [0.40.0] - 2026-12-12
 
 ### Added
