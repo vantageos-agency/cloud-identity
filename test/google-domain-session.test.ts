@@ -260,3 +260,13 @@ describe("./google-domain-session subpath", () => {
     expect(existsSync(resolve(REPO_ROOT, "src/google-domain-session.ts"))).toBe(true);
   });
 });
+
+describe("declared Node floor", () => {
+  // jose is ESM-only: the require entry of this subpath loads it through
+  // require(esm), available from Node 20.19 (and 22.12). The declared floor
+  // must not promise an older Node that cannot load it.
+  it("engines.node is >=20.19", () => {
+    const pkg = JSON.parse(readFileSync(resolve(REPO_ROOT, "package.json"), "utf8")) as { engines?: { node?: string } };
+    expect(pkg.engines?.node).toBe(">=20.19");
+  });
+});
