@@ -66,6 +66,7 @@ the account belongs to. The email suffix is checked as well, against `hd`.
   `session-invalid` with an audience detail.
 - The module uses Web Crypto through `jose`, so it runs on Node 20+, edge
   runtimes and Convex. `jose` is ESM-only: the `require` entry of this subpath
-  needs a Node version that loads ES modules from `require` (20.19+, 22.12+).
+  needs a Node version that loads ES modules from `require` (20.19+, 22.12+),
+  which is the package's declared `engines.node` floor (`>=20.19`).
 - The root entry does not re-export this subpath, so importing the root never
   loads `jose`.

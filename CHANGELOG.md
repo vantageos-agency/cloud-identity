@@ -5,6 +5,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.41.1] - 2026-12-14
+
+### Changed
+- `engines.node` is `>=20.19` (was `>=20`). `jose`, a dependency of the `./google-domain-session` subpath since 0.41.0, is ESM-only, so the subpath's `require` entry loads it through `require(esm)`, which needs Node 20.19+ (or 22.12+). The declared floor now matches it. `test/google-domain-session.test.ts` asserts it.
+
 ## [0.41.0] - 2026-12-14
 
 ### Added
