@@ -118,7 +118,10 @@ export type IdentityRefusalReason =
   | "scope-not-granted"
   // token/args workspace cross-check (0.37.0)
   | "workspace-binding-missing"
-  | "workspace-mismatch";
+  | "workspace-mismatch"
+  // (resource read) standing of an MCP caller reading a resource
+  | "bearer-not-tenant-scoped"
+  | "verified-org-unresolved";
 
 export type IdentityRefusal = {
   code: IdentityRefusalCode;
