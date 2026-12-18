@@ -5,6 +5,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-18
+
+### Added
+- Provider adapters on the `./resource-server` subpath (and the root): `resolveProviderConfig(config)`, `readProviderOrgId(config, claims)`, `PROVIDER_IDS` and the types `ProviderConfig`, `ProviderId`, `ProviderAlgorithm`, `ProviderJwk`, `ProviderJwks`, `ResolvedProvider`, `McpProviderResourceServerConfig`. A tenant's authorization server (Clerk, Convex Auth, Auth0, Keycloak, WorkOS AuthKit, Supabase, Better Auth) is configuration: each adapter derives the exact issuer, the discovery URL, the JWKS URL, the accepted algorithms and the one documented org claim, each cited to the provider's documentation. `verifyMcpAccessToken` accepts a `providerConfig` + `jwks` in place of `issuer` and returns the same session shape; RS256, ES256 (P-256) and EdDSA (Ed25519) are verified with WebCrypto, where the provider documents them. HMAC and `none` are refused always; so are a `crit` header, an RSA key under 2048 bits, an ambiguous or unknown `kid`, and a WorkOS agent token (`sub_profile: "ai_agent"`). An unresolvable provider config is the opaque `token-invalid`; an unreachable key set stays `503`. No network call, no new dependency. Design compared with mcp-use (MIT) for the per-provider split only; no code taken. `test/providers.test.ts`, `docs/resource-server.md`.
+
+### Changed
+- `resolveTenantFromAccessToken` throws on a `providerConfig`: an org ID minted by a tenant's own provider is in that provider's namespace and is never read as a fleet organisation ID. The issuer config path is unchanged.
+
 ## [0.41.1] - 2026-12-14
 
 ### Changed
