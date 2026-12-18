@@ -24,6 +24,14 @@
  *
  * @security The credential, its digest and the claimed organisation never
  * appear in a returned refusal. The consumer stores only the digest.
+ *
+ * Superseded for new consumers by the identity route (0.42.0): the credential
+ * is presented once at the consumer's token endpoint and exchanged for a
+ * short-lived identity (`createMachineIdentityIssuer`, `./machine-identity`);
+ * the Convex function reads the caller from `ctx.auth` with
+ * `resolveMachineCallerFromAuth` (`./machine-identity-claims`). Here the
+ * credential, or its digest, which is just as replayable, travels in every
+ * Convex request body. Kept, unchanged, for existing consumers.
  */
 
 import { sha256Hex } from "./crypto.js";
@@ -92,6 +100,9 @@ const INVALID_DETAIL = "The machine credential is not valid.";
  *   - valid credential, row tenant differs from `claimedOrgId`: `RBAC_DENIED`
  *     `other-organisation`.
  *
+ * Superseded for new consumers by the identity route: `./machine-identity`
+ * (exchange) and `resolveMachineCallerFromAuth` (`./machine-identity-claims`).
+ *
  * @callerResolver — resolves a verified caller; consumers may derive their accepted sinks from this tag.
  */
 export async function resolveConvexMachineCaller(
@@ -124,6 +135,9 @@ export async function resolveConvexMachineCaller(
  * `credentialDigest` that is not 64 lowercase hex characters is refused with
  * the SAME `CREDENTIAL_REFUSED` `credential-invalid` as a digest that matches
  * no row, without calling the lookup, so its shape tells a prober nothing.
+ *
+ * Superseded for new consumers by the identity route: `./machine-identity`
+ * (exchange) and `resolveMachineCallerFromAuth` (`./machine-identity-claims`).
  *
  * @callerResolver — resolves a verified caller; consumers may derive their accepted sinks from this tag.
  */
