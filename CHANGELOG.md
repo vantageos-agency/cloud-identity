@@ -5,6 +5,19 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-18
+
+Additive: the identity route for a machine caller. No existing export changes behaviour.
+
+### Added
+- `createMachineIdentityIssuer(config)`, the error `MachineIdentityConfigError`, the constants `DEFAULT_MACHINE_IDENTITY_TTL_SECONDS` (300) and `MAX_MACHINE_IDENTITY_TTL_SECONDS` (900) and the types `MachineIdentityIssuerConfig`, `MachineIdentityIssuer`, `MachineIdentityExchangeDeps`, `MachineIdentityExchangeResult`, `MachineIdentityConfigReason`, `ConvexCustomJwtProvider` (new `./machine-identity` subpath, `import` + `require`; not re-exported from the root). `exchange(authHeader, deps)` takes a machine credential presented once in an `Authorization` header at the consumer's token endpoint, decides on it with `validatePresentedBearer` (no second credential check), and signs a short-lived RS256 identity carrying `vp_principal: "machine"`, `vp_tenant`, `vp_agent` (absent for an organisation-wide credential), `vp_scope` (space-delimited) and `vp_exp`. Unknown, revoked, inactive, expired, foreign-tenant and malformed credentials get one identical `CREDENTIAL_REFUSED` `credential-invalid`; a missing or malformed header is `bearer-missing` / `bearer-malformed`; a throwing lookup is `RBAC_DENIED` `principal-lookup-failed`. Stored scopes that cannot be carried faithfully (empty, or containing whitespace) are refused, never truncated. `publicJwks()` publishes the key set; `convexAuthProvider(jwksUrl)` returns the `customJwt` entry for `convex/auth.config.ts` (https only, plain http on loopback). Issuer, audience, key and key id have no default; the lifetime is capped at construction. `test/machine-identity.test.ts`.
+- `resolveMachineCallerFromAuth(auth, options)`, `machineCallerFromIdentity(identity, options)`, the constants `MACHINE_IDENTITY_CLAIMS`, `MACHINE_PRINCIPAL` and the types `MachineCallerFromIdentityOptions`, `MachineCallerFromIdentityResult`, `MachineIdentityAuth` (new `./machine-identity-claims` subpath, `import` + `require`; tagged `@callerResolver`): a Convex function reads the machine caller's tenant, agent and scopes from `ctx.auth.getUserIdentity()`, never from an argument. Refusal reasons (new members of `IdentityRefusalReason`): `machine-identity-absent`, `machine-identity-not-machine` (a person's session), `machine-identity-issuer-mismatch`, `machine-identity-claims-invalid`, `machine-identity-expired`. No refusal carries a claim value. `test/machine-identity-claims.test.ts`.
+- Measured with esbuild (`test/machine-identity-subpath.test.ts`): `./machine-identity-claims` importing `resolveMachineCallerFromAuth` bundles 0 `@clerk`, 0 `jose`, 0 `zod` modules; `./machine-identity` bundles 0 `@clerk` modules. `docs/machine-identity.md` documents the consumer wiring (token endpoint, `auth.config.ts`, helper call).
+
+### Changed
+- The RS256 key handling of `./google-domain-session` (PKCS8 import, public JWK, verify key) moved to an internal module shared with `./machine-identity`. No behaviour change; `test/google-domain-session.test.ts` unchanged.
+- `resolveConvexMachineCaller` and `resolveConvexMachineCallerFromDigest` (`./machine-caller`) are documented as superseded, for new consumers, by the identity route. They stay exported and unchanged.
+
 ## [0.41.1] - 2026-12-14
 
 ### Changed

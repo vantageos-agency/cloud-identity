@@ -118,7 +118,13 @@ export type IdentityRefusalReason =
   | "scope-not-granted"
   // token/args workspace cross-check (0.37.0)
   | "workspace-binding-missing"
-  | "workspace-mismatch";
+  | "workspace-mismatch"
+  // machine identity read from ctx.auth (0.42.0)
+  | "machine-identity-absent"
+  | "machine-identity-not-machine"
+  | "machine-identity-issuer-mismatch"
+  | "machine-identity-claims-invalid"
+  | "machine-identity-expired";
 
 export type IdentityRefusal = {
   code: IdentityRefusalCode;
