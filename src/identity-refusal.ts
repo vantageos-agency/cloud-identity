@@ -124,7 +124,10 @@ export type IdentityRefusalReason =
   | "machine-identity-not-machine"
   | "machine-identity-issuer-mismatch"
   | "machine-identity-claims-invalid"
-  | "machine-identity-expired";
+  | "machine-identity-expired"
+  // resource read standing of an MCP caller (0.44.0)
+  | "bearer-not-tenant-scoped"
+  | "verified-org-unresolved";
 
 export type IdentityRefusal = {
   code: IdentityRefusalCode;

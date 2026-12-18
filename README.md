@@ -367,6 +367,34 @@ want to catch by type, and `BearerPayload`, the type returned by
   // -> { tenant: "org_abc", subject: "user_123", role: "admin" }
   ```
 
+## Resource-read standing
+
+`judgeResourceReadCaller(caller, door)` decides whether a verified MCP caller
+context may READ a resource (`resources/read`, e.g. a UI resource). Call it in
+the MCP server's resource-read handler, after the transport has verified the
+credential, and forward the refusal it returns instead of minting a local one.
+It is pure and tagged `@standingGate`. `caller` is a `ResourceReadCaller`
+(`isMaster`, `viaMasterBearer?`, `clerkSession?`, `orgClerkId?`, `orgSlug?`);
+the result is a `ResourceReadAdmission`, `{ ok: true, via }` or
+`{ ok: false, refusal }`.
+
+First rule that applies:
+
+| Caller | Result |
+|---|---|
+| malformed (per `bearerStanding`), non-boolean `clerkSession`, empty-string `orgClerkId`/`orgSlug`, or an empty `door` | refused `credential-invalid` |
+| master (`bearerStanding` is `service-bearer` or `local-trust`) | admitted via `master` |
+| `clerkSession === true` | admitted via `clerk-session` |
+| no `orgClerkId` | refused `bearer-not-tenant-scoped` |
+| `orgClerkId` but no `orgSlug` | refused `verified-org-unresolved` |
+| otherwise | admitted via `org-bound` |
+
+Every refusal is `RBAC_DENIED` naming `door`, with a `detail` that says it is a
+refusal, not an empty result. Two reasons are new: `bearer-not-tenant-scoped`
+(the token is not bound to an organisation by its permanent ID; a slug alone
+does not count) and `verified-org-unresolved` (the token is bound to an
+organisation whose verified slug did not resolve).
+
 ## What this package does not do
 
 Worth reading before you rely on it.
