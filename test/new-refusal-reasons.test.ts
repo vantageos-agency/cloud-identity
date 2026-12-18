@@ -37,3 +37,17 @@ describe("0.28.0 refusal reasons", () => {
     }
   });
 });
+
+describe("resource read refusal reasons", () => {
+  it("declares bearer-not-tenant-scoped and verified-org-unresolved in the union", () => {
+    expect(members).toContain("bearer-not-tenant-scoped");
+    expect(members).toContain("verified-org-unresolved");
+  });
+
+  it("both are accepted by the type and build a typed refusal that carries its own reason", () => {
+    const a: IdentityRefusalReason = "bearer-not-tenant-scoped";
+    const b: IdentityRefusalReason = "verified-org-unresolved";
+    expect(refusal("RBAC_DENIED", a, "door-a", "d").reason).toBe("bearer-not-tenant-scoped");
+    expect(refusal("RBAC_DENIED", b, "door-b", "d").reason).toBe("verified-org-unresolved");
+  });
+});
