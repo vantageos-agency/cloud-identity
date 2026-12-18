@@ -585,6 +585,54 @@ describe("verifyMcpAccessToken with a provider config: deny poles", () => {
     expectTokenInvalid(await verifyMcpAccessToken(`Bearer ${t}`, pcfg(c), NOW));
   });
 
+  // Eta REVISE #90 (issuecomment-7850087063), M03: several keys under one kid.
+  // The signing key is listed FIRST, so a "first match wins" lookup would accept it.
+  it("two keys under the token's kid (signing key first): token-invalid", async () => {
+    const c = CASES[2] as ProviderCase; // auth0
+    const signing = fx(c).jwks.keys[0] as ProviderJwk;
+    const other = { ...(fx(c).otherJwks.keys[0] as ProviderJwk), kid: signing.kid };
+    const t = await tokenFor(c);
+    expectTokenInvalid(
+      await verifyMcpAccessToken(`Bearer ${t}`, pcfg(c, { jwks: { keys: [signing, other] } }), NOW),
+    );
+  });
+
+  // M05: keyMatchesAlg on the kid path. Same key type as the token (RSA for RS256),
+  // so WebCrypto imports it and only keyMatchesAlg can refuse.
+  it("the kid's RSA key is declared use=enc: token-invalid", async () => {
+    const c = CASES[2] as ProviderCase; // auth0, RS256
+    const enc = { ...(fx(c).jwks.keys[0] as ProviderJwk), use: "enc" };
+    const t = await tokenFor(c);
+    expectTokenInvalid(
+      await verifyMcpAccessToken(`Bearer ${t}`, pcfg(c, { jwks: { keys: [enc] } }), NOW),
+    );
+  });
+
+  it("the kid's RSA key is declared alg=RS384 for an RS256 token: token-invalid", async () => {
+    const c = CASES[2] as ProviderCase; // auth0, RS256
+    const rs384 = { ...(fx(c).jwks.keys[0] as ProviderJwk), alg: "RS384" } as ProviderJwk;
+    const t = await tokenFor(c);
+    expectTokenInvalid(
+      await verifyMcpAccessToken(`Bearer ${t}`, pcfg(c, { jwks: { keys: [rs384] } }), NOW),
+    );
+  });
+
+  // M12: a validly signed token must name its subject.
+  it("a validly signed token with no sub: token-invalid", async () => {
+    const c = CASES[2] as ProviderCase; // auth0
+    const t = await tokenFor(c, { sub: undefined });
+    expect(
+      JSON.parse(Buffer.from(t.split(".")[1] as string, "base64url").toString("utf8")),
+    ).not.toHaveProperty("sub");
+    expectTokenInvalid(await verifyMcpAccessToken(`Bearer ${t}`, pcfg(c), NOW));
+  });
+
+  it("a validly signed token with sub \"\": token-invalid", async () => {
+    const c = CASES[2] as ProviderCase; // auth0
+    const t = await tokenFor(c, { sub: "" });
+    expectTokenInvalid(await verifyMcpAccessToken(`Bearer ${t}`, pcfg(c), NOW));
+  });
+
   it("convex-auth kid-less token with two candidate keys: token-invalid", async () => {
     const c = CASES[1] as ProviderCase;
     const t = await tokenFor(c);
