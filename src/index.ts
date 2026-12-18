@@ -189,6 +189,10 @@ export type {
   StandingBearer,
 } from "./scope-standing.js";
 
+// Resource read — standing of an MCP caller reading a resource (`resources/read`).
+export { judgeResourceReadCaller } from "./resource-read-standing.js";
+export type { ResourceReadCaller, ResourceReadAdmission } from "./resource-read-standing.js";
+
 // 0.20.0 — one entry from verified claims to org + person + role + admin.
 export {
   resolveCallerFromClaims,
