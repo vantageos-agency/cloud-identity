@@ -1,14 +1,5 @@
-import {
-  createRemoteJWKSet,
-  exportJWK,
-  importJWK,
-  importPKCS8,
-  type JWK,
-  type JWTPayload,
-  type JWTVerifyGetKey,
-  jwtVerify,
-  SignJWT,
-} from "jose";
+import { createRemoteJWKSet, type JWK, type JWTPayload, type JWTVerifyGetKey, jwtVerify, SignJWT } from "jose";
+import { createRs256KeyMaterial, RS256 } from "./rs256-key.js";
 
 /**
  * Domain-restricted Google sign-in for an application that mints its own
@@ -129,7 +120,7 @@ export interface GoogleDomainSession {
 
 const GOOGLE_ISSUERS: ReadonlySet<string> = new Set(["https://accounts.google.com", "accounts.google.com"]);
 const GOOGLE_CERTS_URL = "https://www.googleapis.com/oauth2/v3/certs";
-const ALG = "RS256";
+const ALG = RS256;
 
 /** Claims a caller may not set through `extraClaims`: the token's own identity and lifetime. */
 const RESERVED_CLAIMS: ReadonlySet<string> = new Set([
@@ -206,27 +197,17 @@ export function createGoogleDomainSession(config: GoogleDomainSessionConfig): Go
     );
   }
 
-  const pem = s.privateKeyPem.includes("\\n") ? s.privateKeyPem.replace(/\\n/g, "\n") : s.privateKeyPem;
   const googleKeys = config.googleKeys ?? createRemoteJWKSet(new URL(GOOGLE_CERTS_URL));
 
-  let privateKey: Promise<CryptoKey> | undefined;
-  const signingKey = () => (privateKey ??= importPKCS8(pem, ALG, { extractable: true }));
-
-  let publicJwk: Promise<JWK> | undefined;
-  const publicKeyJwk = () =>
-    (publicJwk ??= signingKey().then(async (key) => {
-      const jwk = await exportJWK(key);
-      if (jwk.kty !== "RSA" || !jwk.n || !jwk.e) {
-        throw new GoogleDomainSessionError(
-          "session-key-missing",
-          "google-domain-session: session.privateKeyPem is not a PKCS8 RSA private key",
-        );
-      }
-      return { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: ALG, use: "sig", kid: s.keyId };
-    }));
-
-  let verifyKey: Promise<CryptoKey | Uint8Array> | undefined;
-  const sessionVerifyKey = () => (verifyKey ??= publicKeyJwk().then((jwk) => importJWK(jwk, ALG)));
+  const key = createRs256KeyMaterial(
+    s.privateKeyPem,
+    s.keyId,
+    () =>
+      new GoogleDomainSessionError(
+        "session-key-missing",
+        "google-domain-session: session.privateKeyPem is not a PKCS8 RSA private key",
+      ),
+  );
 
   return {
     async verifyGoogleSignIn(idToken) {
@@ -264,13 +245,13 @@ export function createGoogleDomainSession(config: GoogleDomainSessionConfig): Go
         .setAudience(s.audience)
         .setSubject(account.email)
         .setExpirationTime(`${s.maxAgeSeconds}s`)
-        .sign(await signingKey());
+        .sign(await key.signingKey());
     },
 
     async verifySession(token) {
       if (typeof token !== "string" || token.length === 0) return { ok: false, reason: "session-missing" };
       try {
-        const { payload } = await jwtVerify(token, await sessionVerifyKey(), {
+        const { payload } = await jwtVerify(token, await key.verifyKey(), {
           issuer: s.issuer,
           audience: s.audience,
           algorithms: [ALG],
@@ -290,7 +271,7 @@ export function createGoogleDomainSession(config: GoogleDomainSessionConfig): Go
     },
 
     async publicJwks() {
-      return { keys: [await publicKeyJwk()] };
+      return { keys: [await key.publicJwk()] };
     },
   };
 }
