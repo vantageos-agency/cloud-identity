@@ -126,6 +126,21 @@ export type {
   MintedMachineCredential,
 } from "./machine-caller.js";
 
+// 0.42.0 — the identity route: a Convex function reads the machine caller from
+// ctx.auth (an identity minted by `./machine-identity`), never from an argument.
+// The exchange itself (jose) stays on its subpath, off the root.
+export {
+  machineCallerFromIdentity,
+  resolveMachineCallerFromAuth,
+  MACHINE_IDENTITY_CLAIMS,
+  MACHINE_PRINCIPAL,
+} from "./machine-identity-claims.js";
+export type {
+  MachineCallerFromIdentityOptions,
+  MachineCallerFromIdentityResult,
+  MachineIdentityAuth,
+} from "./machine-identity-claims.js";
+
 // 0.8.0 — Authorize a PERSON: Clerk session -> verified organisation -> a code
 // bound to both; the exchange that redeems it; the OIDC documents.
 export {
