@@ -58,6 +58,14 @@ export async function resolveTenantFromAccessToken(
   config: McpResourceServerConfig,
   nowMs: number = Date.now(),
 ): Promise<ResolveTenantFromAccessTokenResult> {
+  // The org claim of a tenant-configured provider (0.42.0) is an ID in THAT
+  // provider's namespace: another tenant's provider can mint the same string.
+  // It is never read as a fleet organisation ID, so a provider config is refused.
+  if (typeof config === "object" && config !== null && "providerConfig" in config) {
+    throw new Error(
+      "cloud-identity: resolveTenantFromAccessToken accepts the issuer config only, not a providerConfig",
+    );
+  }
   const verified = await verifyMcpAccessToken(authorization, config, nowMs);
   if (!verified.ok) return verified;
 

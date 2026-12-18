@@ -2,6 +2,27 @@ import type { ClerkJwks } from "./clerk-session.js";
 import { verifyClerkSessionToken } from "./clerk-session.js";
 import type { VerifiedClerkSession } from "./clerk-session.js";
 import { refusal, type IdentityRefusal } from "./identity-refusal.js";
+import {
+  resolveProviderConfig,
+  verifyProviderToken,
+  type ProviderConfig,
+  type ProviderJwks,
+  type ResolvedProvider,
+} from "./resource-server-providers.js";
+
+export {
+  PROVIDER_IDS,
+  readProviderOrgId,
+  resolveProviderConfig,
+} from "./resource-server-providers.js";
+export type {
+  ProviderAlgorithm,
+  ProviderConfig,
+  ProviderId,
+  ProviderJwk,
+  ProviderJwks,
+  ResolvedProvider,
+} from "./resource-server-providers.js";
 
 /**
  * Resource-server primitives for an MCP server that is an OAuth 2.1 protected
@@ -10,10 +31,12 @@ import { refusal, type IdentityRefusal } from "./identity-refusal.js";
  * inbound access token bound to this resource (RFC 8707 audience, RFC 9207
  * issuer).
  *
- * Token verification is NOT a second verifier: it delegates signature, `iss`,
- * `aud`, `exp` and `nbf` to `verifyClerkSessionToken` (RS256 only) and adds the
- * `Authorization` header handling, the mandatory audience, and the HTTP
- * envelope. Nothing here fetches a key set or calls the network.
+ * Token verification with the issuer config delegates signature, `iss`,
+ * `aud`, `exp` and `nbf` to `verifyClerkSessionToken` (RS256 only); with a
+ * provider config (0.42.0) to the provider adapter (RS256, ES256, EdDSA as the
+ * provider documents). Both add the `Authorization` header handling, the
+ * mandatory audience, and the HTTP envelope, and return the same session shape.
+ * Nothing here fetches a key set or calls the network.
  */
 
 const DEFAULT_DOOR = "mcp-resource-server";
@@ -187,6 +210,10 @@ export function deriveClerkDiscoveryUrls(issuer: string): ClerkDiscoveryUrls {
 // Access-token verification
 // ---------------------------------------------------------------------------
 
+/**
+ * The issuer config (0.15.0, unchanged): the exact `iss` and the key set,
+ * verified by `verifyClerkSessionToken` (RS256).
+ */
 export interface McpResourceServerConfig {
   /** Realm of the challenge. */
   realm: string;
@@ -198,6 +225,29 @@ export interface McpResourceServerConfig {
   audience: string;
   /** The key set, or a function returning it (the consumer owns fetching and caching). */
   jwks: ClerkJwks | (() => Promise<ClerkJwks>);
+  /** Clock tolerance in seconds for `exp` / `nbf`. Default 5. */
+  clockToleranceSeconds?: number;
+  /** The consumer's name for the entry point, carried in every refusal. */
+  door?: string;
+}
+
+/**
+ * The provider config (0.42.0): the tenant's authorization server as data.
+ * `providerConfig` replaces `issuer`; the issuer, the accepted algorithms and
+ * the org claim are derived by `resolveProviderConfig`. The audience stays
+ * mandatory. Carrying both `issuer` and `providerConfig` throws.
+ */
+export interface McpProviderResourceServerConfig {
+  /** Realm of the challenge. */
+  realm: string;
+  /** Absolute URL of this resource's RFC 9728 metadata document. */
+  resourceMetadataUrl: string;
+  /** The tenant's authorization server. */
+  providerConfig: ProviderConfig;
+  /** This resource's identifier: the token's `aud` must contain it. Required, never optional. */
+  audience: string;
+  /** The key set at `resolveProviderConfig(...).jwksUrl`, or a function returning it (the consumer owns fetching and caching). */
+  jwks: ProviderJwks | (() => Promise<ProviderJwks>);
   /** Clock tolerance in seconds for `exp` / `nbf`. Default 5. */
   clockToleranceSeconds?: number;
   /** The consumer's name for the entry point, carried in every refusal. */
@@ -220,15 +270,26 @@ export type VerifyMcpAccessTokenResult =
  *   never reported as a bad credential)
  *
  * A missing issuer, or a missing or non-URL audience, in the config throws: the check is never skipped.
+ * A config carrying both `issuer` and `providerConfig` throws. A `providerConfig`
+ * that does not resolve (unknown provider, missing setting) is `token-invalid`.
  * `nowMs` is injectable for tests. The token never appears in a result.
  */
 export async function verifyMcpAccessToken(
   authorization: string | undefined,
-  config: McpResourceServerConfig,
+  config: McpResourceServerConfig | McpProviderResourceServerConfig,
   nowMs: number = Date.now(),
 ): Promise<VerifyMcpAccessTokenResult> {
   const fn = "verifyMcpAccessToken";
-  requireNonEmpty(fn, "issuer", config.issuer);
+  const providerMode = isProviderResourceServerConfig(config);
+  if (providerMode) {
+    if ((config as { issuer?: unknown }).issuer !== undefined) {
+      throw new Error(
+        `cloud-identity: ${fn}: a config carries issuer or providerConfig, never both issuer and providerConfig`,
+      );
+    }
+  } else {
+    requireNonEmpty(fn, "issuer", config.issuer);
+  }
   requireResourceIdentifier(fn, "audience", config.audience);
   requireNonEmpty(fn, "realm", config.realm);
   requireAbsoluteUrl(fn, "resourceMetadataUrl", config.resourceMetadataUrl);
@@ -256,19 +317,42 @@ export async function verifyMcpAccessToken(
     return deny("bearer-malformed", "invalid_request", "The Authorization header is not a Bearer credential.");
   }
 
-  const verified = await verifyClerkSessionToken(
-    match[1],
-    {
-      issuer: config.issuer,
-      jwks: config.jwks,
-      audience: config.audience,
-      clockToleranceSeconds: config.clockToleranceSeconds,
-    },
-    nowMs,
-  );
-  if (verified.ok) return { ok: true, session: verified.session };
+  let jwksUnavailable: boolean;
+  if (providerMode) {
+    let provider: ResolvedProvider;
+    try {
+      provider = resolveProviderConfig(config.providerConfig);
+    } catch {
+      // A tenant config that cannot be resolved verifies nothing: the same
+      // opaque answer as a bad token, never a fall-through.
+      return deny("token-invalid", "invalid_token", "The access token was refused.");
+    }
+    const verified = await verifyProviderToken(
+      match[1],
+      provider,
+      config.jwks,
+      config.audience,
+      config.clockToleranceSeconds,
+      nowMs,
+    );
+    if (verified.ok) return { ok: true, session: verified.session };
+    jwksUnavailable = verified.reason === "jwks-unavailable";
+  } else {
+    const verified = await verifyClerkSessionToken(
+      match[1],
+      {
+        issuer: config.issuer,
+        jwks: config.jwks,
+        audience: config.audience,
+        clockToleranceSeconds: config.clockToleranceSeconds,
+      },
+      nowMs,
+    );
+    if (verified.ok) return { ok: true, session: verified.session };
+    jwksUnavailable = verified.refusal.reason === "jwks-unavailable";
+  }
 
-  if (verified.refusal.reason === "jwks-unavailable") {
+  if (jwksUnavailable) {
     return {
       ok: false,
       status: 503,
@@ -281,4 +365,16 @@ export async function verifyMcpAccessToken(
     };
   }
   return deny("token-invalid", "invalid_token", "The access token was refused.");
+}
+
+/**
+ * Whether a resource-server config names its authorization server by
+ * `providerConfig` (0.42.0) rather than by `issuer`. Any present
+ * `providerConfig` key selects the provider path, so a malformed one is
+ * refused there and never falls back to the issuer path.
+ */
+function isProviderResourceServerConfig(
+  config: McpResourceServerConfig | McpProviderResourceServerConfig,
+): config is McpProviderResourceServerConfig {
+  return typeof config === "object" && config !== null && "providerConfig" in config;
 }
