@@ -43,7 +43,7 @@ if (!r.ok) return respond(r.status, "headers" in r ? r.headers : {});
   `UnauthorizedChallenge`). Values are escaped; a line break throws.
 - `deriveClerkDiscoveryUrls` returns `ClerkDiscoveryUrls`
   (`discoveryUrl`, `jwksUrl`) for an `https` issuer.
-- `verifyMcpAccessToken` reuses `verifyClerkSessionToken` (RS256 only) and
+- `verifyMcpAccessToken` with the issuer config reuses `verifyClerkSessionToken` (RS256 only) and
   requires the token's `aud` to contain `audience`. It returns the verified
   session, or a `CREDENTIAL_REFUSED` refusal with the `401` envelope
   (`McpResourceServerConfig`, `VerifyMcpAccessTokenResult`):
@@ -54,6 +54,84 @@ if (!r.ok) return respond(r.status, "headers" in r ? r.headers : {});
 - Limits, stated: the token needs a `sub` and a `kid` (the Clerk session shape);
   the consumer fetches and caches the key set; no scope check is made on the
   token (read `r.session.claims`).
+
+### The tenant's authorization server as configuration (provider adapters, 0.42.0)
+
+A tenant whose authorization server is not Clerk is verified by naming its
+provider in configuration, never in code. `verifyMcpAccessToken` accepts
+either the issuer config above (unchanged) or an
+`McpProviderResourceServerConfig`: `providerConfig` in place of `issuer`, plus
+the same `realm`, `resourceMetadataUrl`, `audience` (still mandatory) and
+`jwks`. A config carrying both `issuer` and `providerConfig` throws.
+
+```ts
+import {
+  resolveProviderConfig,
+  readProviderOrgId,
+  verifyMcpAccessToken,
+  type ProviderConfig,
+} from "@vantageos/cloud-identity/resource-server";
+
+const tenantProvider: ProviderConfig = { provider: "auth0", domain: "acme.eu.auth0.com" };
+const { jwksUrl } = resolveProviderConfig(tenantProvider); // fetch and cache it yourself
+
+const r = await verifyMcpAccessToken(req.headers.authorization, {
+  realm: "mcp",
+  resourceMetadataUrl: "https://mcp.example.com/.well-known/oauth-protected-resource",
+  audience: "https://mcp.example.com/mcp",
+  providerConfig: tenantProvider,
+  jwks: () => fetchJwks(jwksUrl),
+});
+if (r.ok) readProviderOrgId(tenantProvider, r.session.claims); // "org_..." or null
+```
+
+- `ProviderConfig` is a union keyed by `provider` (`ProviderId`, the list is
+  `PROVIDER_IDS`); each member takes an optional `algorithms` list
+  (`ProviderAlgorithm`) that narrows the provider's list and never widens it.
+- `resolveProviderConfig(config)` returns a `ResolvedProvider`: the exact
+  `issuer`, `discoveryUrl`, `jwksUrl`, `algorithms`, the one documented
+  `orgClaim` (or null), whether a token may omit `kid`, and claim values the
+  provider documents as refused. It is pure; it throws on an unknown provider,
+  a missing or malformed setting, a non-https URL, or an algorithm outside the
+  provider's list. Inside `verifyMcpAccessToken` the same failure is the
+  opaque `token-invalid`.
+- `ProviderJwk` / `ProviderJwks` are the public key shapes (RSA, EC P-256,
+  OKP Ed25519). The package never fetches them.
+- `readProviderOrgId(config, claims)` reads only the provider's documented org
+  claim; a provider that documents none answers null, whatever the claims hold.
+
+| `provider` | Settings | Issuer | JWKS | Algorithms | Org claim |
+|---|---|---|---|---|---|
+| `clerk` | `issuer` (Frontend API URL) | `issuer` | `{issuer}/.well-known/jwks.json` | RS256 | `org_id` |
+| `convex-auth` | `issuer` (e.g. `CONVEX_SITE_URL`) | `issuer` | `{issuer}/.well-known/jwks.json` | RS256 (`kid` may be absent: one key must match) | none |
+| `auth0` | `domain` (host only) | `https://{domain}/` | `https://{domain}/.well-known/jwks.json` | RS256 | `org_id` |
+| `keycloak` | `baseUrl`, `realm` | `{baseUrl}/realms/{realm}` | `{issuer}/protocol/openid-connect/certs` | RS256, ES256 | none (`organization` is alias-keyed) |
+| `workos` | `authkitDomain` (host only) | `https://{authkitDomain}` | `https://{authkitDomain}/oauth2/jwks` | RS256 | `org_id`; `sub_profile: "ai_agent"` refused |
+| `supabase` | `projectUrl` | `{projectUrl}/auth/v1` | `{issuer}/.well-known/jwks.json` | RS256, ES256 | none |
+| `better-auth` | `baseUrl`, `basePath?` (`/api/auth`), `issuer?` (`baseUrl`) | `issuer` | `{baseUrl}{basePath}/jwks` | EdDSA (Ed25519), ES256, RS256 | none |
+
+Refused always, with the reason:
+
+- **HMAC (HS256 and siblings).** A shared-secret token is verifiable only by
+  a party that can also mint one, so a resource server holding the secret
+  could forge any caller. Supabase's legacy shared-secret tokens are refused.
+- **`none`**, any `crit` header, an RSA key under 2048 bits, a `kid` that is
+  absent (except where the provider documents it) or matches no key or more
+  than one key, a key whose type does not match the header's `alg`.
+
+Limits, stated:
+
+- **The audience stays this resource (RFC 8707).** Stock tokens of several
+  providers name another audience and are refused, correctly: Convex Auth
+  (`aud: "convex"`), Supabase (`aud: "authenticated"`), WorkOS user-management
+  tokens (no `aud`), a Better Auth JWT with the default audience. Only a token
+  issued for this MCP resource verifies.
+- **A provider's org ID is not a fleet organisation ID.** Another tenant's
+  provider can mint the same string, so `resolveTenantFromAccessToken` takes
+  the issuer config only and throws on a `providerConfig`; join a provider org
+  ID by (issuer, value).
+- Every pass path is proven on locally minted tokens shaped from each
+  provider's documentation, not on tokens issued by the providers themselves.
 
 ### The session from the raw request, with Clerk's own handshake (`/clerk-handshake`, 0.19.0)
 
