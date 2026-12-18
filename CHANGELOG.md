@@ -5,6 +5,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+- `judgeResourceReadCaller(caller, door)` and the types `ResourceReadCaller`, `ResourceReadAdmission` (root export, `@standingGate`): the standing of a verified MCP caller context reading a resource (`resources/read`). Admits the master (`bearerStanding` "service-bearer" or "local-trust"), a verified Clerk session, or a token bound to an organisation by permanent ID whose verified slug resolved; refuses everything else with a typed `RBAC_DENIED` naming the door. Pure. Two new `IdentityRefusalReason` members, group "(resource read)": `bearer-not-tenant-scoped`, `verified-org-unresolved`. `test/resource-read-standing.test.ts`, README "Resource-read standing".
+
 ## [0.41.1] - 2026-12-14
 
 ### Changed

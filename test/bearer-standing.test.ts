@@ -56,6 +56,7 @@ describe("@standingGate marker", () => {
         "bearerStanding",
         "hasFleetRead",
         "isServiceAccountScope",
+        "judgeResourceReadCaller",
         "requireFleetStanding",
         "requireServiceAccountStanding",
         "requireStanding",
