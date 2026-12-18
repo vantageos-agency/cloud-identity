@@ -467,6 +467,24 @@ export type {
   VerifyMcpAccessTokenResult,
 } from "./resource-server.js";
 
+// 0.42.0 — Provider adapters: the tenant's authorization server (Clerk, Convex
+// Auth, Auth0, Keycloak, WorkOS, Supabase, Better Auth) as configuration;
+// issuer, discovery and JWKS URLs and accepted algorithms derived, never fetched.
+export {
+  PROVIDER_IDS,
+  readProviderOrgId,
+  resolveProviderConfig,
+} from "./resource-server.js";
+export type {
+  McpProviderResourceServerConfig,
+  ProviderAlgorithm,
+  ProviderConfig,
+  ProviderId,
+  ProviderJwk,
+  ProviderJwks,
+  ResolvedProvider,
+} from "./resource-server.js";
+
 // 0.16.0 — An organisation is its permanent ID: the credential's org_id claim to
 // the org's mapping row, the ID comparisons and the operator org. Labels
 // (slugs) never select or prove an org; no option turns that on. The
