@@ -325,7 +325,7 @@ export function resolveProviderConfig(config: ProviderConfig): ResolvedProvider 
       };
     }
     default:
-      return fail(`unknown provider ${JSON.stringify(String(c.provider))}`);
+      return fail(`unknown provider ${JSON.stringify(String((config as { provider?: unknown }).provider))}`);
   }
 }
 
