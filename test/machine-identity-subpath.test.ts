@@ -76,10 +76,13 @@ describe("./machine-identity and ./machine-identity-claims subpaths", () => {
     );
   });
 
-  it("neither is re-exported from the root (jose stays off the root import)", async () => {
+  it("the exchange stays off the root (jose); the Convex-side helper is on the root as the SAME function", async () => {
     const rootMod = await import("../dist/index.js");
+    const claimsMod = await import("../dist/machine-identity-claims.js");
     expect("createMachineIdentityIssuer" in rootMod).toBe(false);
-    expect("resolveMachineCallerFromAuth" in rootMod).toBe(false);
+    expect("MachineIdentityConfigError" in rootMod).toBe(false);
+    expect(rootMod.resolveMachineCallerFromAuth).toBe(claimsMod.resolveMachineCallerFromAuth);
+    expect(rootMod.machineCallerFromIdentity).toBe(claimsMod.machineCallerFromIdentity);
   });
 
   it("docs/machine-identity.md names every runtime export of both subpaths and the provider entry", async () => {

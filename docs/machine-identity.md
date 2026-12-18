@@ -167,9 +167,13 @@ export const step = mutation({
 ```
 
 `resolveMachineCallerFromAuth(auth, options)` calls `auth.getUserIdentity()`
-and hands the result to `machineCallerFromIdentity(identity, options)`, the
-pure form. Both return `{ ok: true, tenantId, agent, scopes }` or
-`{ ok: false, refusal }`. Neither verifies a signature (Convex did): they check
+(`auth` is a `MachineIdentityAuth`: Convex's `ctx.auth`) and hands the result
+to `machineCallerFromIdentity(identity, options)`, the pure form. `options` is a
+`MachineCallerFromIdentityOptions` (`issuer`, `door`, optional `now`). Both
+return a `MachineCallerFromIdentityResult`: `{ ok: true, tenantId, agent, scopes }`
+or `{ ok: false, refusal }`. Both are also exported from the package root
+(they are tagged `@callerResolver`); the subpath is the import for a Convex
+bundle, since the root pulls in `@clerk/backend`. Neither verifies a signature (Convex did): they check
 that the verified identity is a machine identity from the expected issuer,
 unexpired, with well-formed claims.
 
