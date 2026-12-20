@@ -14,7 +14,9 @@ import { beforeAll, describe, expect, it } from "vitest";
  *       /root or /home path, or a path traversing another repo
  *       (vantage-memory/, mcp-server/).
  *   (c) asserts every symbol the built bundle actually exports (parsed from
- *       dist/index.d.ts, not a hand-typed list) is named in the PACKED
+ *       dist/index.d.ts by extractExportedSymbols below — export blocks, inline
+ *       declarations and `export * as ns`; an `export *` fails the test — not a
+ *       hand-typed list) is named in the PACKED
  *       documentation: README.md plus every docs/*.md the tarball carries
  *       (README is split under npm's 64 KiB readme limit and links each page;
  *       a docs page that is not packed does not count).
@@ -67,21 +69,54 @@ function isTextFile(path: string): boolean {
 // ---------------------------------------------------------------------------
 // Export-surface extractor for a built `.d.ts` — a pure function so it can be
 // unit-tested against real declaration text (see the describe block below).
+//
+// Forms READ (after block comments and whole-line `//` comments are removed):
+//   1. `export { a, b as c, type d }` and `export type { ... }` blocks, with a
+//      trailing comma, over several lines, with or without `from "..."`;
+//      for `x as y` the exported name is y.
+//   2. `export * as ns from "..."` — the exported name is ns.
+//   3. Inline declarations at the start of a line, with or without `declare`:
+//      `export [declare] [async] [abstract] function|const|let|var|class|
+//      interface|type|enum|const enum|namespace NAME`.
+// Form NOT readable by text: `export * from "..."`. Its names live in another
+// file, so the function THROWS rather than return a surface that silently
+// omits them. Not read either: `export default`, `export =`, and
+// `declare module` / `declare global` bodies.
 // ---------------------------------------------------------------------------
 
 export function extractExportedSymbols(dts: string): string[] {
+  const text = dts.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^[ \t]*\/\/.*$/gm, "");
+
+  if (/\bexport\s*\*(?!\s*as\s)/.test(text)) {
+    throw new Error(
+      "dist/index.d.ts contains `export * from ...`: the exported names live in another file and cannot be judged by text. Replace it with explicit `export { ... }` or teach this extractor to follow it.",
+    );
+  }
+
   const symbols = new Set<string>();
-  const exportBlockRe = /export\s+(?:type\s+)?\{([^}]*)\}/g;
-  for (const match of dts.matchAll(exportBlockRe)) {
-    const inner = match[1] ?? "";
-    for (const rawEntry of inner.split(",")) {
+
+  for (const match of text.matchAll(/export\s+(?:type\s+)?\{([^}]*)\}/g)) {
+    for (const rawEntry of (match[1] ?? "").split(",")) {
       const entry = rawEntry
         .trim()
         .replace(/^type\s+/, "")
         .trim();
-      if (entry.length > 0) symbols.add(entry);
+      if (entry.length === 0) continue;
+      const aliased = entry.split(/\s+as\s+/);
+      symbols.add((aliased[aliased.length - 1] ?? entry).trim());
     }
   }
+
+  for (const match of text.matchAll(/\bexport\s*\*\s*as\s+([A-Za-z_$][\w$]*)/g)) {
+    if (match[1]) symbols.add(match[1]);
+  }
+
+  const inlineRe =
+    /^[ \t]*export\s+(?:declare\s+)?(?:async\s+)?(?:abstract\s+)?(?:function|const\s+enum|const|let|var|class|interface|type|enum|namespace)\s*\*?\s*([A-Za-z_$][\w$]*)/gm;
+  for (const match of text.matchAll(inlineRe)) {
+    if (match[1]) symbols.add(match[1]);
+  }
+
   return [...symbols];
 }
 
@@ -224,6 +259,10 @@ describe("extractExportedSymbols (the surface extractor of test (c))", () => {
   it("text inside comments is not an export", () => {
     const dts = "/**\n * export declare function ghost(): void;\n */\n// export declare const phantom = 1;\nexport declare const real: number;";
     expect(extractExportedSymbols(dts)).toEqual(["real"]);
+  });
+
+  it("`export * as ns` is the named export ns", () => {
+    expect(extractExportedSymbols('export * as ns from "./x.js";')).toEqual(["ns"]);
   });
 
   it("`export *` cannot be judged by text and fails loudly", () => {

@@ -5,6 +5,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Changed
+- `test/published-surface-guard.test.ts` (c): the export surface of `dist/index.d.ts` is read by a named, unit-tested extractor that now also reads inline `export declare ...` declarations and `a as b` aliases (the exported name is `b`), and fails loudly on `export *`. Test only; no change to the package.
+
 ## [0.42.0] - 2026-12-18
 
 Additive: the identity route for a machine caller. No existing export changes behaviour.
