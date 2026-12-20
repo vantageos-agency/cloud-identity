@@ -33,7 +33,7 @@ export type {
  *
  * Token verification with the issuer config delegates signature, `iss`,
  * `aud`, `exp` and `nbf` to `verifyClerkSessionToken` (RS256 only); with a
- * provider config (0.42.0) to the provider adapter (RS256, ES256, EdDSA as the
+ * provider config (0.43.0) to the provider adapter (RS256, ES256, EdDSA as the
  * provider documents). Both add the `Authorization` header handling, the
  * mandatory audience, and the HTTP envelope, and return the same session shape.
  * Nothing here fetches a key set or calls the network.
@@ -232,7 +232,7 @@ export interface McpResourceServerConfig {
 }
 
 /**
- * The provider config (0.42.0): the tenant's authorization server as data.
+ * The provider config (0.43.0): the tenant's authorization server as data.
  * `providerConfig` replaces `issuer`; the issuer, the accepted algorithms and
  * the org claim are derived by `resolveProviderConfig`. The audience stays
  * mandatory. Carrying both `issuer` and `providerConfig` throws.
@@ -369,7 +369,7 @@ export async function verifyMcpAccessToken(
 
 /**
  * Whether a resource-server config names its authorization server by
- * `providerConfig` (0.42.0) rather than by `issuer`. Any present
+ * `providerConfig` (0.43.0) rather than by `issuer`. Any present
  * `providerConfig` key selects the provider path, so a malformed one is
  * refused there and never falls back to the issuer path.
  */

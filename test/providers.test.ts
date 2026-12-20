@@ -13,7 +13,7 @@ import {
 import { resolveTenantFromAccessToken } from "../src/tenant-from-token.js";
 
 /**
- * Provider adapters on the resource-server subpath (0.42.0).
+ * Provider adapters on the resource-server subpath (0.43.0).
  *
  * Every pass pole below is a LOCALLY MINTED fixture: a key pair generated
  * in-process with WebCrypto, a token shaped like the provider's documented
