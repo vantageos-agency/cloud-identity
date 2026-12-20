@@ -64,6 +64,27 @@ function isTextFile(path: string): boolean {
   return TEXT_EXTENSIONS.some((ext) => path.endsWith(ext));
 }
 
+// ---------------------------------------------------------------------------
+// Export-surface extractor for a built `.d.ts` — a pure function so it can be
+// unit-tested against real declaration text (see the describe block below).
+// ---------------------------------------------------------------------------
+
+export function extractExportedSymbols(dts: string): string[] {
+  const symbols = new Set<string>();
+  const exportBlockRe = /export\s+(?:type\s+)?\{([^}]*)\}/g;
+  for (const match of dts.matchAll(exportBlockRe)) {
+    const inner = match[1] ?? "";
+    for (const rawEntry of inner.split(",")) {
+      const entry = rawEntry
+        .trim()
+        .replace(/^type\s+/, "")
+        .trim();
+      if (entry.length > 0) symbols.add(entry);
+    }
+  }
+  return [...symbols];
+}
+
 function getPackedFiles(): string[] {
   const json = execSync("npm pack --dry-run --json", {
     cwd: REPO_ROOT,
@@ -134,21 +155,9 @@ describe("published-surface guard", () => {
     ];
     const readme = docPaths.map((p) => readFileSync(resolve(REPO_ROOT, p), "utf-8")).join("\n");
 
-    // Parse the REAL export surface out of the built declaration file —
-    // both `export { a, b }` and `export type { c, d }` blocks — rather than
-    // hand-maintaining a symbol list that drifts from the source.
-    const exportBlockRe = /export\s+(?:type\s+)?\{([^}]*)\}/g;
-    const symbols = new Set<string>();
-    for (const match of dts.matchAll(exportBlockRe)) {
-      const inner = match[1] ?? "";
-      for (const rawEntry of inner.split(",")) {
-        const entry = rawEntry
-          .trim()
-          .replace(/^type\s+/, "")
-          .trim();
-        if (entry.length > 0) symbols.add(entry);
-      }
-    }
+    // Parse the REAL export surface out of the built declaration file rather
+    // than hand-maintaining a symbol list that drifts from the source.
+    const symbols = new Set(extractExportedSymbols(dts));
 
     expect(symbols.size).toBeGreaterThan(0);
 
@@ -158,5 +167,66 @@ describe("published-surface guard", () => {
       missing,
       `symbols exported by dist/index.d.ts but not named in ${docPaths.join(" + ")}: ${missing.join(", ")}`,
     ).toEqual([]);
+  });
+});
+
+describe("extractExportedSymbols (the surface extractor of test (c))", () => {
+  // Real material: @vantageos/cloud-identity@0.42.0 package/dist/index.d.ts:79-80
+  const REAL_INDEX_LINES = [
+    'export { verifyHmacSha256Signature } from "./hmac-signature.js";',
+    'export type { HmacSignatureEncoding, HmacSignatureDelivery, VerifyHmacSha256SignatureOptions, VerifyHmacSha256SignatureResult, } from "./hmac-signature.js";',
+  ].join("\n");
+  // Real material: @vantageos/cloud-identity@0.42.0 package/dist/hmac-signature.d.ts:52
+  const REAL_INLINE_LINE =
+    "export declare function verifyHmacSha256Signature(delivery: HmacSignatureDelivery, options: VerifyHmacSha256SignatureOptions): Promise<VerifyHmacSha256SignatureResult>;";
+
+  it("pass pole: reads the export blocks of the real index.d.ts, trailing comma included", () => {
+    expect(extractExportedSymbols(REAL_INDEX_LINES)).toEqual([
+      "verifyHmacSha256Signature",
+      "HmacSignatureEncoding",
+      "HmacSignatureDelivery",
+      "VerifyHmacSha256SignatureOptions",
+      "VerifyHmacSha256SignatureResult",
+    ]);
+  });
+
+  it("block pole: an inline `export declare function` is extracted", () => {
+    expect(extractExportedSymbols(REAL_INLINE_LINE)).toEqual(["verifyHmacSha256Signature"]);
+  });
+
+  it("reads every inline declaration form, with and without declare", () => {
+    const dts = [
+      "export declare async function a(): void;",
+      "export declare const b: number;",
+      "export declare let c: number;",
+      "export declare var d: number;",
+      "export declare class E {}",
+      "export declare abstract class F {}",
+      "export declare interface G {}",
+      "export declare type H = string;",
+      "export declare enum I {}",
+      "export declare const enum J {}",
+      "export declare namespace K {}",
+      "export interface L {}",
+      "export type M = string;",
+      "export class N {}",
+      "export enum O {}",
+    ].join("\n");
+    expect(extractExportedSymbols(dts)).toEqual([
+      "a", "b", "c", "d", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O",
+    ]);
+  });
+
+  it("an aliased entry `a as b` is the exported name b", () => {
+    expect(extractExportedSymbols("export { a as b, type c as d, e };")).toEqual(["b", "d", "e"]);
+  });
+
+  it("text inside comments is not an export", () => {
+    const dts = "/**\n * export declare function ghost(): void;\n */\n// export declare const phantom = 1;\nexport declare const real: number;";
+    expect(extractExportedSymbols(dts)).toEqual(["real"]);
+  });
+
+  it("`export *` cannot be judged by text and fails loudly", () => {
+    expect(() => extractExportedSymbols('export * from "./x.js";')).toThrow(/export \*/);
   });
 });
