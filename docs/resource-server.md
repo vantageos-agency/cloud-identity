@@ -55,7 +55,7 @@ if (!r.ok) return respond(r.status, "headers" in r ? r.headers : {});
   the consumer fetches and caches the key set; no scope check is made on the
   token (read `r.session.claims`).
 
-### The tenant's authorization server as configuration (provider adapters, 0.42.0)
+### The tenant's authorization server as configuration (provider adapters, 0.43.0)
 
 A tenant whose authorization server is not Clerk is verified by naming its
 provider in configuration, never in code. `verifyMcpAccessToken` accepts

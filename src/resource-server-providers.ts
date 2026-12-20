@@ -2,7 +2,7 @@ import { fromBase64Url, utf8 } from "./authorize-shared.js";
 import type { VerifiedClerkSession } from "./clerk-session.js";
 
 /**
- * Provider adapters for the resource server (0.42.0).
+ * Provider adapters for the resource server (0.43.0).
  *
  * An MCP server is a protected resource; the authorization server that issues
  * its access tokens is a per-tenant CONFIGURATION, never code. Each adapter is

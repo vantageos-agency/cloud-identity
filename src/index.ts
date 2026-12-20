@@ -482,7 +482,7 @@ export type {
   VerifyMcpAccessTokenResult,
 } from "./resource-server.js";
 
-// 0.42.0 — Provider adapters: the tenant's authorization server (Clerk, Convex
+// 0.43.0 — Provider adapters: the tenant's authorization server (Clerk, Convex
 // Auth, Auth0, Keycloak, WorkOS, Supabase, Better Auth) as configuration;
 // issuer, discovery and JWKS URLs and accepted algorithms derived, never fetched.
 export {
