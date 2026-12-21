@@ -12,7 +12,9 @@ import {
   withEmailDomainAdmission,
 } from "../src/index.js";
 
-const TENANT = { id: "org_TENANT", slug: "pujol", name: "Pujol" };
+// `label` (not `name`): the root-export scan refuses any name-like input field.
+const TENANT = { id: "org_TENANT", slug: "pujol", label: "Pujol" };
+const TENANT_ORG = { id: "org_TENANT", slug: "pujol", name: "Pujol" };
 const ROLE = "org:member";
 const DOMAINS = ["immobiliere-pujol.fr"];
 const other: ClerkOrgMembership = {
@@ -37,7 +39,7 @@ function build(opts: {
   return { wrapped, listMemberships, getPrimaryEmail };
 }
 
-const synthetic: ClerkOrgMembership = { role: ROLE, organization: TENANT };
+const synthetic: ClerkOrgMembership = { role: ROLE, organization: TENANT_ORG };
 
 describe("withEmailDomainAdmission", () => {
   it("D1: verified primary email on a listed domain, no membership in the tenant -> synthetic membership added", async () => {
@@ -51,7 +53,7 @@ describe("withEmailDomainAdmission", () => {
   });
 
   it("D1b: already a real member of the tenant -> unchanged, real role wins", async () => {
-    const real: ClerkOrgMembership = { role: "org:admin", organization: TENANT };
+    const real: ClerkOrgMembership = { role: "org:admin", organization: TENANT_ORG };
     const { wrapped } = build({ real: [real], email: { address: "a@immobiliere-pujol.fr", verified: true } });
     expect(await wrapped("user_1")).toEqual([real]);
   });

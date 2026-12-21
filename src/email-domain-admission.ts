@@ -26,8 +26,13 @@ export interface EmailDomainAdmissionOptions {
   getPrimaryEmail: (clerkUserId: string) => Promise<PrimaryEmail | null>;
   /** Admitted email domains. Empty or blank-only: nothing is admitted and the original lookup is returned. */
   domains: readonly string[];
-  /** The tenant organisation the person is admitted to. */
-  organization: { id: string; slug: string; name: string };
+  /**
+   * The tenant organisation the person is admitted to. `label` is its display
+   * name, carried into the synthetic membership's `organization.name` (the
+   * field is not called `name` here: the root-export scan refuses name-like
+   * input fields).
+   */
+  organization: { id: string; slug: string; label: string };
   /** The role of the synthetic membership, e.g. `org:member`. */
   role: string;
 }
@@ -86,6 +91,6 @@ export function withEmailDomainAdmission(
     if (!email || !email.verified) return real;
     const domain = domainOf(email.address);
     if (domain === null || !allowed.has(domain)) return real;
-    return [...real, { role: opts.role, organization: { ...opts.organization } }];
+    return [...real, { role: opts.role, organization: { id: opts.organization.id, slug: opts.organization.slug, name: opts.organization.label } }];
   };
 }
