@@ -314,3 +314,35 @@ scripts, no external assets, no framing, one inline style admitted by hash. Type
 returns `{ cfg, deps }`. The only resource codes are issued for is
 `<baseUrl><resourcePath>` (default `/mcp`). Consent stays on. Types
 `AuthorizeRuntimeOptions`, `AuthorizeRuntime`.
+
+## Admit a verified email domain without a membership (0.45.0)
+
+A tenant's Clerk organisation can be capped in size, so its staff cannot all be
+members. `withEmailDomainAdmission` wraps the `listMemberships` you give
+`startAuthorize` / `buildAuthorizeRuntime`: a person whose primary email is
+VERIFIED and whose domain is listed also holds one synthetic membership in the
+tenant organisation, so the picker, the consent token and the code all see it.
+
+```ts
+const listMemberships = withEmailDomainAdmission({
+  listMemberships: directory.listMemberships,
+  getPrimaryEmail: async (userId) => readVerifiedPrimaryEmail(await clerk.users.getUser(userId)),
+  domains: parseEmailDomains(process.env.OAUTH_ALLOWED_EMAIL_DOMAINS),
+  organization: { id: "org_...", slug: "acme", name: "Acme" },
+  role: "org:member",
+});
+```
+
+- The match is exact on the part after the LAST `@`, case-insensitive: no
+  subdomain, no suffix, no prefix. An unverified email, no primary email, or
+  another domain leaves the list unchanged.
+- A real membership in `organization.id` wins; nothing is added.
+- `domains` empty or blank-only (an unset variable): the original function is
+  returned, the email is never read, behaviour is exactly as before.
+- A throw from `getPrimaryEmail` or `listMemberships` propagates, and the flow
+  refuses with `membership-lookup-unavailable`: nothing is admitted on an unknown.
+- `parseEmailDomains(raw)` turns a comma-separated string into the list (trim,
+  lowercase, blanks dropped). `readVerifiedPrimaryEmail(user)` reads the primary
+  address and `verification.status === "verified"` from a Clerk Backend `User`
+  (type `ClerkUserEmailShape`); the result type is `PrimaryEmail`, the options
+  type `EmailDomainAdmissionOptions`.

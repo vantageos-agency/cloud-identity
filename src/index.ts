@@ -599,3 +599,16 @@ export type {
   ToolRoleDecision,
   ToolRoleOptions,
 } from "./tool-role.js";
+
+// Email-domain admission: a person with a VERIFIED primary email on a listed
+// domain is admitted to one tenant organisation without a Clerk membership.
+export {
+  withEmailDomainAdmission,
+  parseEmailDomains,
+  readVerifiedPrimaryEmail,
+} from "./email-domain-admission.js";
+export type {
+  PrimaryEmail,
+  ClerkUserEmailShape,
+  EmailDomainAdmissionOptions,
+} from "./email-domain-admission.js";

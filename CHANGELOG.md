@@ -5,6 +5,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-21
+
+### Added
+- `withEmailDomainAdmission(options)`, `parseEmailDomains(raw)`, `readVerifiedPrimaryEmail(user)` and the types `PrimaryEmail`, `ClerkUserEmailShape`, `EmailDomainAdmissionOptions` (root export): a person whose VERIFIED primary email is on a listed domain (exact match after the last `@`, case-insensitive) is given one synthetic membership in a configured tenant organisation by wrapping `listMemberships`, so a size-capped Clerk organisation no longer limits who may connect. A real membership in that organisation wins; unverified, absent or other-domain emails leave the list unchanged; empty or blank domains return the original function and never read the email; a throw from either lookup propagates. `test/email-domain-admission.test.ts`, `docs/authorize.md`.
+
 ## [0.44.0] - 2026-12-20
 
 ### Added
