@@ -328,7 +328,7 @@ const listMemberships = withEmailDomainAdmission({
   listMemberships: directory.listMemberships,
   getPrimaryEmail: async (userId) => readVerifiedPrimaryEmail(await clerk.users.getUser(userId)),
   domains: parseEmailDomains(process.env.OAUTH_ALLOWED_EMAIL_DOMAINS),
-  organization: { id: "org_...", slug: "acme", name: "Acme" },
+  organization: { id: "org_...", slug: "acme", label: "Acme" }, // label = display name
   role: "org:member",
 });
 ```
