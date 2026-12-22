@@ -110,3 +110,62 @@ export function requireSubjectFromIdentity(
   }
   return subject;
 }
+
+/**
+ * The person behind a verified identity, as `requireSessionPersonFromIdentity`
+ * returns it. `emailVerification` says what the identity states about the email:
+ * `verified`, `refused` (a mark is present and is not `true`), or `unstated`
+ * (no mark).
+ */
+export interface SessionPerson {
+  tenantId: string;
+  subject: string;
+  name: string | null;
+  email: string | null;
+  emailVerification: "verified" | "refused" | "unstated";
+}
+
+function trimmedOrNull(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed === "" ? null : trimmed;
+}
+
+/**
+ * The tenant, subject, name and email of an identity the host has ALREADY
+ * verified (for a Convex function, `ctx.auth.getUserIdentity()`, or null).
+ *
+ * `tenantId` and `subject` come from `requireTenantFromIdentity` and
+ * `requireSubjectFromIdentity`, with their refusals. `name` and `email` are
+ * trimmed (case kept), and null when absent, blank or not a string.
+ *
+ * The email marks are `emailVerified` (what Convex gives) and `email_verified`
+ * (the raw claim); a null or undefined mark counts as absent. Any present mark
+ * that is not exactly `true` gives `refused` and a null email, also when the
+ * two disagree. No mark gives `unstated`, and the email IS returned: sessions
+ * signed by `./google-domain-session` before 0.46.0 carry no mark.
+ *
+ * An email with `unstated` must not decide a right. Nothing is looked up by
+ * email or name. This function verifies no token itself.
+ *
+ * @callerResolver — resolves a verified caller; consumers may derive their accepted sinks from this tag.
+ */
+export function requireSessionPersonFromIdentity(
+  identity: Record<string, unknown> | null | undefined,
+  options: { door: string },
+): SessionPerson {
+  const tenantId = requireTenantFromIdentity(identity, options);
+  const subject = requireSubjectFromIdentity(identity, options);
+  const marks = [identity?.emailVerified, identity?.email_verified].filter(
+    (mark) => mark !== null && mark !== undefined,
+  );
+  const emailVerification =
+    marks.length === 0 ? "unstated" : marks.every((mark) => mark === true) ? "verified" : "refused";
+  return {
+    tenantId,
+    subject,
+    name: trimmedOrNull(identity?.name),
+    email: emailVerification === "refused" ? null : trimmedOrNull(identity?.email),
+    emailVerification,
+  };
+}

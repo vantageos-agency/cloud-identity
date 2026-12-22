@@ -5,6 +5,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-22
+
+### Added
+- `requireSessionPersonFromIdentity(identity, { door })` and the type `SessionPerson` (root and `./tenant-from-identity`, tagged `@callerResolver`): tenant, subject, name, email and `emailVerification` of a host-verified identity. Tenant and subject keep the refusals of `requireTenantFromIdentity` and `requireSubjectFromIdentity`. A present `emailVerified` or `email_verified` that is not exactly `true` gives `refused` and a null email; no mark gives `unstated`, and such an email must not decide a right. `test/session-person-from-identity.test.ts`, `docs/caller-paths.md`.
+
+### Changed
+- `./google-domain-session`: `signSession` writes `email_verified: true`. Pass it only an account that passed the verified-email gate: a hand-built account is now signed as verified. Sessions signed earlier still verify.
+- `./google-domain-session`: `email_verified` is now a reserved claim. An extra claim of that name, accepted before, throws `reserved-claim`.
+
 ## [0.45.0] - 2026-12-21
 
 ### Added

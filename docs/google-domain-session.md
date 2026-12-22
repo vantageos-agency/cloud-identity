@@ -31,12 +31,30 @@ at construction, and an empty `allowedDomains` throws with reason
 | Function | Does |
 |---|---|
 | `verifyGoogleSignIn(idToken)` | Verifies the Google ID token (signature against Google's keys, issuer, audience = `googleClientId`), then the domain gate. Returns `{ ok: true, account }` or `{ ok: false, reason }`. Never throws for a refused sign-in. |
-| `signSession(account, extraClaims?)` | Mints the RS256 session token: `iss`, `aud`, `sub` = email, `iat`, `exp`, plus `email`, `hd`, `name`, `picture` and the caller's extra claims (for instance a tenant id). An extra claim that would overwrite one of those throws `reserved-claim`. |
+| `signSession(account, extraClaims?)` | Mints the RS256 session token: `iss`, `aud`, `sub` = email, `iat`, `exp`, plus `email`, `email_verified: true` (0.46.0), `hd`, `name`, `picture` and the caller's extra claims (for instance a tenant id). An extra claim that would overwrite one of those throws `reserved-claim`. |
 | `verifySession(token)` | Verifies a session token against the application's own key, issuer and audience. Returns `{ ok: true, session }`, `{ ok: false, reason: "session-missing" }` or `{ ok: false, reason: "session-invalid", detail }`; the detail carries the verifier's reason so a redirect loop is diagnosable. |
 | `publicJwks()` | The public key set to serve (for instance at `/.well-known/jwks.json`): one RSA key with the configured `kid`, `alg: RS256`, `use: sig`, no private part. |
 
 `checkGoogleDomainClaims(payload, allowedDomains)` is the pure gate on
 already-verified claims, exported for tests.
+
+## The verified-email mark
+
+`signSession` writes `email_verified: true`, and `email_verified` cannot be
+passed as an extra claim. It does not check where the account came from, so
+pass it only an account returned by `verifyGoogleSignIn`, or one carried over
+from a session this application verified. A hand-built account is signed as
+verified. `checkGoogleDomainClaims` verifies no signature: use it only on
+claims already verified. Sessions signed before 0.46.0 carry no mark and still
+verify.
+
+## Reading the person on the backend
+
+`requireSessionPersonFromIdentity` (see [caller paths](caller-paths.md)) needs
+the tenant in an organisation ID claim, for instance
+`signSession(account, { org_id })`, with an ID of the `org_` shape. It reads
+`subject`, which Convex fills from `sub`; a host that decodes the token itself
+passes `sub` as `subject`. A session signed before 0.46.0 reads `unstated`.
 
 ## The domain gate
 

@@ -41,6 +41,30 @@ For an audit stamp (`createdBy`), `requireSubjectFromIdentity(identity, { door }
 `IdentityRefusalError` (`RBAC_DENIED`, `no-verified-subject`) when there is no
 identity or the subject is not a non-empty string.
 
+To also read the person's name and email,
+`requireSessionPersonFromIdentity(identity, { door })` (0.46.0, root and
+`./tenant-from-identity`) returns a `SessionPerson`: `{ tenantId, subject,
+name, email, emailVerification }`. `tenantId` and `subject` come from the two
+functions above, with their refusals. `name` and `email` are trimmed, case
+kept, and null when absent, blank or not a string.
+
+| `emailVerification` | `emailVerified` / `email_verified` | `email` |
+|---|---|---|
+| `verified` | every present mark is exactly `true` | returned |
+| `refused` | a present mark is anything else, also when the two disagree | null |
+| `unstated` | both absent, null or undefined | returned |
+
+An email with `unstated` must not decide a right. Never look a person up by
+email or name.
+
+```ts
+import { requireSessionPersonFromIdentity } from "@vantageos/cloud-identity";
+
+const person = requireSessionPersonFromIdentity(await ctx.auth.getUserIdentity(), {
+  door: "keys:list",
+});
+```
+
 ## A service calling Convex: the machine credential
 
 A service with no human behind it (no Clerk session, so no
