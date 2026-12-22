@@ -85,7 +85,16 @@ export interface GoogleDomainSessionConfig {
   googleKeys?: JWTVerifyGetKey;
 }
 
-/** The identity a successful Google sign-in yields. */
+/**
+ * The identity a successful Google sign-in yields.
+ *
+ * Pass `signSession` only an account returned by `verifyGoogleSignIn` (or one
+ * carried over from a session this application verified with `verifySession`).
+ * `signSession` marks the email as verified and does not check where the
+ * object came from: a hand-built account is signed as verified.
+ * `checkGoogleDomainClaims` applies the gate but verifies no signature, so use
+ * it only on claims already verified.
+ */
 export interface GoogleDomainAccount {
   email: string;
   hd: string;
@@ -135,6 +144,7 @@ const RESERVED_CLAIMS: ReadonlySet<string> = new Set([
   "hd",
   "name",
   "picture",
+  "email_verified",
 ]);
 
 function normalizeDomains(domains: readonly string[]): string[] {
@@ -235,7 +245,13 @@ export function createGoogleDomainSession(config: GoogleDomainSessionConfig): Go
           );
         }
       }
-      const body: Record<string, unknown> = { ...extraClaims, email: account.email, hd: account.hd };
+      // A GoogleDomainAccount is one that passed the verified-email gate (see its doc comment).
+      const body: Record<string, unknown> = {
+        ...extraClaims,
+        email: account.email,
+        email_verified: true,
+        hd: account.hd,
+      };
       if (account.name !== undefined) body.name = account.name;
       if (account.picture !== undefined) body.picture = account.picture;
       return new SignJWT(body)

@@ -49,11 +49,12 @@ export type {
 export { requireTenantId, resolveTenantIdOrAbsent } from "./org-guard.js";
 // A host-verified identity (e.g. Convex `ctx.auth.getUserIdentity()`) -> its tenant
 export {
+  requireSessionPersonFromIdentity,
   requireSubjectFromIdentity,
   requireTenantFromIdentity,
   tenantFromIdentityOrAbsent,
 } from "./tenant-from-identity.js";
-export type { IdentityTenantAbsenceReason, IdentityTenantResolution } from "./tenant-from-identity.js";
+export type { IdentityTenantAbsenceReason, IdentityTenantResolution, SessionPerson } from "./tenant-from-identity.js";
 // Tenancy guard: a host's public functions declare no argument key outside an allowlist
 export { hostArgsOutsideAllowlist, assertHostArgsWithinAllowlist } from "./host-args-allowlist.js";
 export type {
