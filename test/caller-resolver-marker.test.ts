@@ -35,6 +35,7 @@ describe("@callerResolver marker", () => {
         "requireTenantFromIdentity",
         "requireSubjectFromIdentity",
         "tenantFromIdentityOrAbsent",
+        "requireSessionPersonFromIdentity",
         "resolveSupportAccess",
         "resolveAgentLink",
         "resolveAgentWriter",
