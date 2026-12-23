@@ -11,6 +11,7 @@ import * as orgById from "../src/org-by-id.js";
 const EXPECTED_FUNCTIONS = [
   "findOperatorOrg",
   "isFleetStamp",
+  "readOrganisationById",
   "resolveOrgFromClaim",
   "resolveOrgIdForLabelBackfillOnly",
   "resolveProvisioningLabel",
