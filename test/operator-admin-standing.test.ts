@@ -58,6 +58,20 @@ describe("requireOperatorAdminStanding", () => {
     ).toThrow(new WireError("standing-not-allowed"));
   });
 
+  it("refuses an operator admin whose result does not say `ok: true`", async () => {
+    const admin = (await resolve("org_op1")) as Record<string, unknown>;
+    for (const ok of [false, undefined, "true", 1]) {
+      expect(refusalOf({ ...admin, ok })).toMatchObject({ reason: "scope-not-resolved", door: DOOR });
+    }
+  });
+
+  it("throws the package's own refusal when `toError` answers nothing", async () => {
+    const caller = await resolve("org_cl1");
+    expect(() =>
+      requireOperatorAdminStanding(caller as never, { ...options, toError: () => undefined as never }),
+    ).toThrow(IdentityRefusalError);
+  });
+
   it("refuses a caller that did not resolve, and anything that is not a caller", async () => {
     for (const caller of [await resolve("org_none1"), null, undefined, {}, { ok: true }]) {
       expect(refusalOf(caller)).toMatchObject({ reason: "scope-not-resolved", door: DOOR });
