@@ -17,7 +17,7 @@
  */
 
 import { personActorName } from "./person-principal.js";
-import { type IdentityRefusal, refusal } from "./identity-refusal.js";
+import { type IdentityRefusal, IdentityRefusalError, refusal } from "./identity-refusal.js";
 import { type OrgMappingLookups, type ResolvedOrg, resolveOrgFromClaim } from "./org-by-id.js";
 import {
   type ActingPrincipal,
@@ -152,4 +152,52 @@ export async function resolveCallerFromClaims(
     role,
     isOrgAdmin,
   };
+}
+
+/** The fields of a resolved caller the operator-admin gate reads. */
+export type OperatorStandingCaller = {
+  ok: true;
+  org: Pick<ResolvedOrg, "id" | "orgKind">;
+  principal: ActingPrincipal;
+};
+
+/**
+ * Admits a RESOLVED caller (the `ok: true` result of `resolveCallerFromClaims`)
+ * only as an ADMIN of the OPERATOR organisation, and returns "operator-admin".
+ * The operator is known from the resolved organisation's stored kind
+ * (`orgKind: "operator"`), never from its name or label.
+ *
+ * Otherwise throws `IdentityRefusalError` RBAC_DENIED naming `door`, or what
+ * `toError` makes of that refusal (a host whose wire needs its own error type,
+ * so the call stays one statement):
+ *   - "scope-not-resolved"   not a resolved caller;
+ *   - "standing-not-allowed" the organisation is not the operator's;
+ *   - "role-not-admin"       an operator member without an admin role (`assertOrgAdmin`).
+ *
+ * @standingGate — judges a resolved scope or a verified bearer context; consumers may credit a call to it as a delegated gate.
+ */
+export function requireOperatorAdminStanding(
+  caller: OperatorStandingCaller | null | undefined,
+  options: {
+    adminRoles: readonly string[];
+    door: string;
+    toError?: (refused: IdentityRefusal) => Error;
+  },
+): "operator-admin" {
+  const { door, toError } = options;
+  const deny = (denied: IdentityRefusal): never => {
+    throw toError ? toError(denied) : new IdentityRefusalError(denied);
+  };
+  if (caller?.ok !== true || !caller.org || !caller.principal) {
+    return deny(
+      refusal("RBAC_DENIED", "scope-not-resolved", door, "The caller's scope did not resolve to a standing."),
+    );
+  }
+  if (caller.org.orgKind !== "operator") {
+    return deny(
+      refusal("RBAC_DENIED", "standing-not-allowed", door, "Only the operator organisation is admitted."),
+    );
+  }
+  const admin = assertOrgAdmin(caller.principal, caller.org.id, { adminRoles: options.adminRoles, door });
+  return admin.ok ? "operator-admin" : deny(admin.refusal);
 }
