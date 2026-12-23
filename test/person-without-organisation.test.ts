@@ -46,6 +46,13 @@ describe("resolvePersonWithoutOrganisation: admitted", () => {
     expect(result).toMatchObject({ ok: true, subject: "user_1" });
   });
 
+  it("an organisation role beside an organisation ID no mapping knows, or a null role", async () => {
+    for (const claims of [{ org_id: UNKNOWN, org_role: "org:admin" }, { org_role: null }, { orgRole: undefined }]) {
+      const result = await resolvePersonWithoutOrganisation({ ...PERSON, ...claims }, deps(), { door: DOOR });
+      expect(result).toMatchObject({ ok: true, subject: "user_1" });
+    }
+  });
+
   it("a null compact organisation claim, and keys that only look like it", async () => {
     for (const claims of [{ o: null }, { o: undefined }, { "o.id": null }, { "o.id": undefined }, { oid: "x", "org.name": "x" }]) {
       const result = await resolvePersonWithoutOrganisation({ ...PERSON, ...claims }, deps(), { door: DOOR });
@@ -91,6 +98,14 @@ describe("resolvePersonWithoutOrganisation: refused", () => {
     await refused({ ...PERSON, organizationSlug: "known" }, "no-verified-organisation");
     await refused({ ...PERSON, org_slug: "nobody" }, "no-verified-organisation");
     await refused({ ...PERSON, org_id: "" }, "no-verified-organisation");
+  });
+
+  it("an organisation role with no organisation ID, under each of its names", async () => {
+    for (const name of ["orgRole", "org_role", "organizationRole"]) {
+      for (const role of ["org:admin", "", 1, ["org:member"]]) {
+        await refused({ ...PERSON, [name]: role }, "no-verified-organisation");
+      }
+    }
   });
 
   it("the compact organisation claim as an object, an empty one included", async () => {
