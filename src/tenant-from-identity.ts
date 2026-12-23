@@ -1,5 +1,6 @@
 import { claimedOrgId, readClaimedOrgId } from "./claimed-org-id.js";
 import { IdentityRefusalError, refusal } from "./identity-refusal.js";
+import { readSessionEmail, trimmedOrNull } from "./session-email.js";
 
 /**
  * The tenant of a caller whose identity the host has ALREADY verified — for a
@@ -125,12 +126,6 @@ export interface SessionPerson {
   emailVerification: "verified" | "refused" | "unstated";
 }
 
-function trimmedOrNull(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed === "" ? null : trimmed;
-}
-
 /**
  * The tenant, subject, name and email of an identity the host has ALREADY
  * verified (for a Convex function, `ctx.auth.getUserIdentity()`, or null).
@@ -156,16 +151,10 @@ export function requireSessionPersonFromIdentity(
 ): SessionPerson {
   const tenantId = requireTenantFromIdentity(identity, options);
   const subject = requireSubjectFromIdentity(identity, options);
-  const marks = [identity?.emailVerified, identity?.email_verified].filter(
-    (mark) => mark !== null && mark !== undefined,
-  );
-  const emailVerification =
-    marks.length === 0 ? "unstated" : marks.every((mark) => mark === true) ? "verified" : "refused";
   return {
     tenantId,
     subject,
     name: trimmedOrNull(identity?.name),
-    email: emailVerification === "refused" ? null : trimmedOrNull(identity?.email),
-    emailVerification,
+    ...readSessionEmail(identity),
   };
 }

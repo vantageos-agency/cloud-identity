@@ -333,6 +333,15 @@ export type {
   MemberScopeResult,
 } from "./member-scope.js";
 
+// 0.47.0 — A verified person before any organisation.
+export { resolvePersonWithoutOrganisation } from "./person-without-organisation.js";
+export type {
+  PersonSubjectDeps,
+  PersonDoorOptions,
+  PersonWithoutOrganisationDeps,
+  PersonWithoutOrganisationResult,
+} from "./person-without-organisation.js";
+
 // 0.21.5 — Support access: a time-bounded, audited grant instead of membership
 export { buildSupportGrant, resolveSupportAccess } from "./support-access.js";
 export type {
