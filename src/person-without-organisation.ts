@@ -1,7 +1,8 @@
 /**
  * A verified PERSON before any organisation: the caller of a door that serves
- * someone who belongs to no organisation the deployment knows (for example, a
- * request to have one opened).
+ * someone whose SESSION is in no organisation the deployment knows (for example,
+ * a request to have one opened). It judges the session, never the membership: a
+ * member of a known organisation who signs in with none active is admitted.
  *
  * The identity is the one the host has ALREADY verified (for a Convex function,
  * `ctx.auth.getUserIdentity()`, or null). Refusal by default: a missing,
@@ -10,7 +11,7 @@
  */
 
 import type { ServiceAccountIdentityLookups } from "./agent-writer.js";
-import { claimsAnOrganisation } from "./caller-from-claims.js";
+import { claimsAnOrganisation, claimsAnOrganisationRole } from "./caller-from-claims.js";
 import { type IdentityRefusal, IdentityRefusalError, refusal } from "./identity-refusal.js";
 import { type OrgMappingLookups, resolveOrgFromClaim } from "./org-by-id.js";
 import { type EmailVerification, readSessionEmail } from "./session-email.js";
@@ -112,8 +113,9 @@ export async function resolvePersonSubjectFromIdentity(
 }
 
 /**
- * Admits a verified person who belongs to no known organisation and answers
- * their subject and e-mail claim. Admitted: no organisation claim at all, or a
+ * Admits a verified person whose session is in no known organisation and
+ * answers their subject and e-mail claim. This is not proof that the person is a
+ * member of none: a door that must know reads its own memberships. Admitted: no organisation claim at all, or a
  * claimed organisation ID that no mapping holds. Refused, in this order:
  *
  *   - anonymous (`no-verified-subject`);
@@ -125,6 +127,7 @@ export async function resolvePersonSubjectFromIdentity(
  *     (`org-mapping-record-invalid`);
  *   - an organisation named with no usable ID, a slug alone included
  *     (`no-verified-organisation`);
+ *   - an organisation role with no organisation ID (`no-verified-organisation`);
  *   - organisation ID claims that disagree (`no-verified-organisation`);
  *   - Clerk's compact claim `o`, or a dotted `o.*` key (`no-verified-organisation`).
  *
@@ -151,6 +154,8 @@ export async function resolvePersonWithoutOrganisation(
     if (ids.some((id) => id !== ids[0])) {
       return denied("no-verified-organisation", door, "The credential's organisation ID claims disagree.");
     }
+  } else if (claimsAnOrganisationRole(record)) {
+    return denied("no-verified-organisation", door, "The credential carries an organisation role and no organisation ID.");
   }
   if (carriesCompactOrgClaim(record)) {
     return denied("no-verified-organisation", door, "The credential carries a compact organisation claim.");
