@@ -10,13 +10,13 @@ import { describe, expect, it } from "vitest";
 
 const SRC = join(__dirname, "..", "src");
 
-function taggedFunctions(): string[] {
+function taggedFunctions(tag = "callerResolver"): string[] {
   const names: string[] = [];
   for (const file of readdirSync(SRC).filter((f) => f.endsWith(".ts"))) {
     const text = readFileSync(join(SRC, file), "utf8");
     const re = /\/\*\*((?:(?!\*\/)[\s\S])*?)\*\/\s*export\s+(?:async\s+)?function\s+(\w+)/g;
     for (const m of text.matchAll(re)) {
-      if (/@callerResolver\b/.test(m[1])) names.push(m[2]);
+      if (new RegExp(`^\\s*\\*?\\s*@${tag}\\b`, "m").test(m[1])) names.push(m[2]);
     }
   }
   return names.sort();
@@ -59,5 +59,12 @@ describe("@callerResolver marker", () => {
   it("the marker survives into the declarations (no removeComments)", () => {
     const tsconfig = readFileSync(join(SRC, "..", "tsconfig.json"), "utf8");
     expect(tsconfig).not.toMatch(/"removeComments"\s*:\s*true/);
+  });
+});
+
+describe("@organisationReader marker", () => {
+  it("marks exactly the reader of a target organisation, which is no caller resolver", () => {
+    expect(taggedFunctions("organisationReader")).toEqual(["readOrganisationById"]);
+    expect(taggedFunctions()).not.toContain("readOrganisationById");
   });
 });

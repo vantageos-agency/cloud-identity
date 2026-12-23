@@ -89,7 +89,8 @@ The fields it reads are typed `OperatorStandingCaller`.
 `readOrganisationById(orgId, { orgById })` reads an organisation an ARGUMENT
 names. It answers `{ kind: "active" | "inactive", orgId, label }`,
 `{ kind: "unknown" }`, or `{ kind: "unreadable", reason }`. It resolves no
-caller: decide who may ask first. The result type is `OrganisationByIdResult`.
+caller: decide who may ask first. Its declaration carries `@organisationReader`,
+which backend-doctor 0.15.0 reads. The result type is `OrganisationByIdResult`.
 
 ```ts
 import { readOrganisationById, requireOperatorAdminStanding, resolveCallerFromClaims } from "@vantageos/cloud-identity";

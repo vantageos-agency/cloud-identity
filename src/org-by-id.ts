@@ -291,6 +291,8 @@ export type OrganisationByIdResult =
  * a TARGET, not the caller: this resolves no caller and grants nothing, so the
  * door decides who may ask before it reads. A request path decides the CALLER's
  * organisation from the verified credential (`resolveOrgFromClaim`).
+ *
+ * @organisationReader — reads a target organisation by permanent ID and resolves no caller; consumers may hand it their ID-keyed adapter.
  */
 export async function readOrganisationById(
   orgId: string | null | undefined,
