@@ -275,6 +275,37 @@ export async function resolveOrgFromClaim(
 }
 
 // ---------------------------------------------------------------------------
+// readOrganisationById — a TARGET organisation named by an argument (0.47.0)
+// ---------------------------------------------------------------------------
+
+export type OrganisationByIdResult =
+  | { kind: "active"; orgId: string; label: string }
+  | { kind: "inactive"; orgId: string; label: string }
+  /** The store answered: no mapping holds this ID. */
+  | { kind: "unknown" }
+  /** No answer could be read: never treated as "unknown" or "active". */
+  | { kind: "unreadable"; reason: "no-id" | "lookup-failed" | "record-invalid" };
+
+/**
+ * Reads the organisation a door was asked about, by its permanent ID. The ID is
+ * a TARGET, not the caller: this resolves no caller and grants nothing, so the
+ * door decides who may ask before it reads. A request path decides the CALLER's
+ * organisation from the verified credential (`resolveOrgFromClaim`).
+ */
+export async function readOrganisationById(
+  orgId: string | null | undefined,
+  lookups: OrgMappingLookups | null | undefined,
+): Promise<OrganisationByIdResult> {
+  if (!nonEmpty(orgId)) return { kind: "unreadable", reason: "no-id" };
+  const found = await call(lookups?.orgById, orgId);
+  if (!found.called) return { kind: "unreadable", reason: "lookup-failed" };
+  if (found.row === null) return { kind: "unknown" };
+  const parsed = orgMappingRowSchema.safeParse(found.row);
+  if (!parsed.success || parsed.data.id !== orgId) return { kind: "unreadable", reason: "record-invalid" };
+  return { kind: parsed.data.active ? "active" : "inactive", orgId, label: parsed.data.label };
+}
+
+// ---------------------------------------------------------------------------
 // resolveOrgIdForLabelBackfillOnly — one-off backfill path only
 // ---------------------------------------------------------------------------
 
