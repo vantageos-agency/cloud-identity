@@ -80,6 +80,7 @@ refusal }`.
 | member of a known organisation, active / inactive | `standing-not-allowed` / `organisation-not-active` |
 | ambiguous or unreadable mapping / malformed row | `org-mapping-lookup-failed` / `org-mapping-record-invalid` |
 | a slug with no ID, or ID claims that disagree | `no-verified-organisation` |
+| Clerk's compact claim `o`, or a dotted `o.*` key | `no-verified-organisation` |
 | service-account lookup missing or failing | `principal-lookup-failed` |
 
 The types are `PersonWithoutOrganisationDeps`, `PersonWithoutOrganisationResult`,

@@ -48,6 +48,12 @@ export type PersonSubjectResult =
 
 const ORG_ID_CLAIMS = ["org_id", "orgId", "organizationId"] as const;
 
+/** Clerk's compact organisation claim: `o`, or `o.<field>` where the host flattens nested claims. */
+function carriesCompactOrgClaim(claims: Record<string, unknown>): boolean {
+  if (claims.o !== undefined && claims.o !== null) return true;
+  return Object.keys(claims).some((key) => key.startsWith("o.") && claims[key] !== null && claims[key] !== undefined);
+}
+
 type Refused = { ok: false; refusal: IdentityRefusal };
 
 function denied(reason: IdentityRefusal["reason"], door: string, detail: string): Refused {
@@ -119,7 +125,8 @@ export async function resolvePersonSubjectFromIdentity(
  *     (`org-mapping-record-invalid`);
  *   - an organisation named with no usable ID, a slug alone included
  *     (`no-verified-organisation`);
- *   - organisation ID claims that disagree (`no-verified-organisation`).
+ *   - organisation ID claims that disagree (`no-verified-organisation`);
+ *   - Clerk's compact claim `o`, or a dotted `o.*` key (`no-verified-organisation`).
  *
  * @callerResolver — resolves a verified caller; consumers may derive their accepted sinks from this tag.
  */
@@ -144,6 +151,9 @@ export async function resolvePersonWithoutOrganisation(
     if (ids.some((id) => id !== ids[0])) {
       return denied("no-verified-organisation", door, "The credential's organisation ID claims disagree.");
     }
+  }
+  if (carriesCompactOrgClaim(record)) {
+    return denied("no-verified-organisation", door, "The credential carries a compact organisation claim.");
   }
   return { ok: true, subject: person.subject, ...readSessionEmail(record) };
 }

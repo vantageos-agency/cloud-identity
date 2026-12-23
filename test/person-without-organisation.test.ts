@@ -47,7 +47,7 @@ describe("resolvePersonWithoutOrganisation: admitted", () => {
   });
 
   it("a null compact organisation claim, and keys that only look like it", async () => {
-    for (const claims of [{ o: null }, { o: undefined }, { "o.id": null }, { oid: "x", "org.name": "x" }]) {
+    for (const claims of [{ o: null }, { o: undefined }, { "o.id": null }, { "o.id": undefined }, { oid: "x", "org.name": "x" }]) {
       const result = await resolvePersonWithoutOrganisation({ ...PERSON, ...claims }, deps(), { door: DOOR });
       expect(result).toMatchObject({ ok: true, subject: "user_1" });
     }
