@@ -334,10 +334,11 @@ export type {
 } from "./member-scope.js";
 
 // 0.47.0 — A verified person before any organisation.
-export { resolvePersonWithoutOrganisation } from "./person-without-organisation.js";
+export { resolvePersonSubjectFromIdentity, resolvePersonWithoutOrganisation } from "./person-without-organisation.js";
 export type {
   PersonSubjectDeps,
   PersonDoorOptions,
+  PersonSubjectResult,
   PersonWithoutOrganisationDeps,
   PersonWithoutOrganisationResult,
 } from "./person-without-organisation.js";

@@ -42,6 +42,10 @@ export type PersonWithoutOrganisationResult =
     }
   | { ok: false; refusal: IdentityRefusal };
 
+export type PersonSubjectResult =
+  | { ok: true; subject: string }
+  | { ok: false; refusal: IdentityRefusal };
+
 const ORG_ID_CLAIMS = ["org_id", "orgId", "organizationId"] as const;
 
 type Refused = { ok: false; refusal: IdentityRefusal };
@@ -82,6 +86,23 @@ async function personSubject(
     return denied("principal-not-a-person", door, "This door admits a signed-in person only.");
   }
   return { ok: true, subject };
+}
+
+/**
+ * The subject of a verified PERSON: `requireSubjectFromIdentity` for a door a
+ * service account must not use. Organisation claims are not read.
+ *
+ * Refusals: `no-verified-subject` (anonymous), `principal-not-a-person` (a
+ * service account), `principal-lookup-failed`.
+ *
+ * @callerResolver — resolves a verified caller; consumers may derive their accepted sinks from this tag.
+ */
+export async function resolvePersonSubjectFromIdentity(
+  identity: Record<string, unknown> | null | undefined,
+  deps: PersonSubjectDeps,
+  options: PersonDoorOptions,
+): Promise<PersonSubjectResult> {
+  return personSubject(identity, deps, options.door);
 }
 
 /**
