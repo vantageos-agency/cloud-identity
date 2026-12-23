@@ -46,6 +46,13 @@ describe("resolvePersonWithoutOrganisation: admitted", () => {
     expect(result).toMatchObject({ ok: true, subject: "user_1" });
   });
 
+  it("a null compact organisation claim, and keys that only look like it", async () => {
+    for (const claims of [{ o: null }, { o: undefined }, { "o.id": null }, { oid: "x", "org.name": "x" }]) {
+      const result = await resolvePersonWithoutOrganisation({ ...PERSON, ...claims }, deps(), { door: DOOR });
+      expect(result).toMatchObject({ ok: true, subject: "user_1" });
+    }
+  });
+
   it("an e-mail marked unverified is not returned", async () => {
     const result = await resolvePersonWithoutOrganisation({ ...PERSON, emailVerified: false }, deps(), { door: DOOR });
     expect(result).toMatchObject({ ok: true, email: null, emailVerification: "refused" });
@@ -84,6 +91,21 @@ describe("resolvePersonWithoutOrganisation: refused", () => {
     await refused({ ...PERSON, organizationSlug: "known" }, "no-verified-organisation");
     await refused({ ...PERSON, org_slug: "nobody" }, "no-verified-organisation");
     await refused({ ...PERSON, org_id: "" }, "no-verified-organisation");
+  });
+
+  it("the compact organisation claim as an object, an empty one included", async () => {
+    await refused({ ...PERSON, o: { id: KNOWN, slg: "known", rol: "admin" } }, "no-verified-organisation");
+    await refused({ ...PERSON, o: {} }, "no-verified-organisation");
+  });
+
+  it("the compact organisation claim as dotted keys", async () => {
+    await refused({ ...PERSON, "o.id": KNOWN, "o.rol": "admin" }, "no-verified-organisation");
+    await refused({ ...PERSON, "o.slg": "known" }, "no-verified-organisation");
+  });
+
+  it("the compact organisation claim beside an organisation ID no mapping knows", async () => {
+    await refused({ ...PERSON, org_id: UNKNOWN, o: { id: UNKNOWN } }, "no-verified-organisation");
+    await refused({ ...PERSON, org_id: UNKNOWN, "o.id": UNKNOWN }, "no-verified-organisation");
   });
 
   it("an ambiguous or unreadable mapping, a malformed row, and no mapping adapter", async () => {
