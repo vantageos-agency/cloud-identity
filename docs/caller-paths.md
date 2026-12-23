@@ -65,6 +65,45 @@ const person = requireSessionPersonFromIdentity(await ctx.auth.getUserIdentity()
 });
 ```
 
+## A verified person with no organisation (0.47.0)
+
+A door that serves someone who belongs to no organisation the deployment knows
+calls `resolvePersonWithoutOrganisation`. It answers `{ ok: true, subject,
+email, emailVerification }` (the e-mail rules above), or `{ ok: false,
+refusal }`.
+
+| Caller | Outcome |
+|---|---|
+| no organisation claim, or an organisation ID no mapping holds | admitted |
+| anonymous | `no-verified-subject` |
+| a service account | `principal-not-a-person` |
+| member of a known organisation, active / inactive | `standing-not-allowed` / `organisation-not-active` |
+| ambiguous or unreadable mapping / malformed row | `org-mapping-lookup-failed` / `org-mapping-record-invalid` |
+| a slug with no ID, or ID claims that disagree | `no-verified-organisation` |
+| service-account lookup missing or failing | `principal-lookup-failed` |
+
+The types are `PersonWithoutOrganisationDeps`, `PersonWithoutOrganisationResult`,
+`PersonSubjectDeps`, `PersonSubjectResult` and `PersonDoorOptions`.
+
+A door that only needs the person's own subject (to read their own rows),
+whatever organisation they are in, calls `resolvePersonSubjectFromIdentity`.
+
+```ts
+import {
+  resolvePersonSubjectFromIdentity,
+  resolvePersonWithoutOrganisation,
+} from "@vantageos/cloud-identity";
+
+const identity = await ctx.auth.getUserIdentity();
+const serviceAccounts = serviceAccountLookups(ctx); // { serviceAccountsBySubject }
+const person = await resolvePersonWithoutOrganisation(
+  identity,
+  { orgLookups: orgByIdLookups(ctx), serviceAccounts },
+  { door: "requests:ask" },
+);
+const own = await resolvePersonSubjectFromIdentity(identity, { serviceAccounts }, { door: "requests:mine" });
+```
+
 ## A service calling Convex: the machine credential
 
 A service with no human behind it (no Clerk session, so no

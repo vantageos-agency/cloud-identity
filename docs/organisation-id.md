@@ -72,3 +72,35 @@ organisation does not exist yet), `{ kind: "mapped-without-id", active }` or
 `record-invalid`). Every decision after it is by `orgId`; an unreadable store
 is never "unmapped", so a failing read cannot authorise a creation. Type:
 `ProvisioningLabelResult`.
+
+## The operator's admin, and a target organisation (0.47.0)
+
+`requireOperatorAdminStanding(caller, { adminRoles, door, toError? })` takes the
+`ok: true` result of `resolveCallerFromClaims` and returns `"operator-admin"`
+only for an admin of the operator organisation. The operator is known from the
+mapping row's `orgKind`, never from a name. Otherwise it throws
+`IdentityRefusalError`: `standing-not-allowed` for another organisation,
+`role-not-admin` for an operator member without an admin role,
+`scope-not-resolved` for anything that is not a resolved caller. With
+`toError(refusal)`, it throws what that returns instead (a Convex host passes
+the function that builds its `ConvexError`).
+The fields it reads are typed `OperatorStandingCaller`.
+
+`readOrganisationById(orgId, { orgById })` reads an organisation an ARGUMENT
+names. It answers `{ kind: "active" | "inactive", orgId, label }`,
+`{ kind: "unknown" }`, or `{ kind: "unreadable", reason }`. It resolves no
+caller: decide who may ask first. The result type is `OrganisationByIdResult`.
+
+```ts
+import { readOrganisationById, requireOperatorAdminStanding, resolveCallerFromClaims } from "@vantageos/cloud-identity";
+
+const options = { adminRoles: ["org:admin"], door: "requests:decide" };
+const caller = await resolveCallerFromClaims(
+  await ctx.auth.getUserIdentity(),
+  { orgLookups, principalLookups },
+  options,
+);
+if (!caller.ok) throw new IdentityRefusalError(caller.refusal);
+requireOperatorAdminStanding(caller, options);
+const target = await readOrganisationById(args.clerkOrgId, orgLookups);
+```
