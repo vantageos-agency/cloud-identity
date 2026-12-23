@@ -43,6 +43,7 @@ describe("@callerResolver marker", () => {
         "resolveAgentWriterFromIdentity",
         "machineCallerFromIdentity",
         "resolveMachineCallerFromAuth",
+        "resolvePersonSubjectFromIdentity",
         "resolvePersonWithoutOrganisation",
       ].sort(),
     );
