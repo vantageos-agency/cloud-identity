@@ -11,7 +11,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `resolvePersonWithoutOrganisation(identity, { orgLookups, serviceAccounts }, { door })` (root export, `@callerResolver`): the subject and e-mail claim of a verified person who belongs to no known organisation. Refuses anonymous, a service account, a member of a known organisation (active or inactive), an unreadable or ambiguous mapping, an organisation named with no usable ID and disagreeing organisation ID claims; a claimed ID no mapping holds is admitted.
 - `resolvePersonSubjectFromIdentity(identity, { serviceAccounts }, { door })` (root export, `@callerResolver`): the subject of a verified person, refusing a service account.
 - `requireOperatorAdminStanding(caller, { adminRoles, door })` (root export, `@standingGate`): admits a resolved caller only as an admin of the operator organisation, the operator being known from the organisation's stored kind. `toError(refusal)` replaces the thrown `IdentityRefusalError` with the host's own wire error.
-- `readOrganisationById(orgId, { orgById })` (root export): a target organisation read by permanent ID, answered `active`, `inactive`, `unknown` or `unreadable`.
+- `readOrganisationById(orgId, { orgById })` (root export, `@organisationReader`): a target organisation read by permanent ID, answered `active`, `inactive`, `unknown` or `unreadable`.
 - Types `PersonSubjectDeps`, `PersonDoorOptions`, `PersonSubjectResult`, `PersonWithoutOrganisationDeps`, `PersonWithoutOrganisationResult`, `OrganisationByIdResult`, `OperatorStandingCaller`.
 
 ## [0.46.0] - 2026-12-22
