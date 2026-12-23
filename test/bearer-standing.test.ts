@@ -58,6 +58,7 @@ describe("@standingGate marker", () => {
         "isServiceAccountScope",
         "judgeResourceReadCaller",
         "requireFleetStanding",
+        "requireOperatorAdminStanding",
         "requireServiceAccountStanding",
         "requireStanding",
         "scopeStanding",
