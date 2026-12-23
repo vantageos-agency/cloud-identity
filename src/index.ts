@@ -197,6 +197,8 @@ export type { ResourceReadCaller, ResourceReadAdmission } from "./resource-read-
 // 0.20.0 — one entry from verified claims to org + person + role + admin.
 export {
   resolveCallerFromClaims,
+  // 0.47.0 — the standing gate of an admin of the operator organisation.
+  requireOperatorAdminStanding,
   readOrgRoleClaim,
   claimsAnOrganisation,
 } from "./caller-from-claims.js";
@@ -204,6 +206,7 @@ export type {
   CallerFromClaimsDeps,
   CallerFromClaimsOptions,
   CallerFromClaimsResult,
+  OperatorStandingCaller,
 } from "./caller-from-claims.js";
 // An agent bound by ID to its human owner: the agent twin of the entry above.
 export { resolveCallerFromAgentCredential } from "./agent-caller.js";
