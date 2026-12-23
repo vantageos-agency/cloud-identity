@@ -67,8 +67,10 @@ const person = requireSessionPersonFromIdentity(await ctx.auth.getUserIdentity()
 
 ## A verified person with no organisation (0.47.0)
 
-A door that serves someone who belongs to no organisation the deployment knows
-calls `resolvePersonWithoutOrganisation`. It answers `{ ok: true, subject,
+A door that serves someone whose session is in no organisation the deployment
+knows calls `resolvePersonWithoutOrganisation`. It judges the session, not the
+membership: a member of a known organisation who signs in with none active is
+admitted, so a door that must know reads its own memberships. It answers `{ ok: true, subject,
 email, emailVerification }` (the e-mail rules above), or `{ ok: false,
 refusal }`.
 
@@ -79,7 +81,7 @@ refusal }`.
 | a service account | `principal-not-a-person` |
 | member of a known organisation, active / inactive | `standing-not-allowed` / `organisation-not-active` |
 | ambiguous or unreadable mapping / malformed row | `org-mapping-lookup-failed` / `org-mapping-record-invalid` |
-| a slug with no ID, or ID claims that disagree | `no-verified-organisation` |
+| a slug with no ID, a role with no ID, or ID claims that disagree | `no-verified-organisation` |
 | Clerk's compact claim `o`, or a dotted `o.*` key | `no-verified-organisation` |
 | service-account lookup missing or failing | `principal-lookup-failed` |
 

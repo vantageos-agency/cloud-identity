@@ -90,6 +90,11 @@ export function readOrgRoleClaim(claims: Record<string, unknown>): string | null
   return null;
 }
 
+/** Whether the claims state any organisation role, whatever its value: only a member of an organisation has one. */
+export function claimsAnOrganisationRole(claims: Record<string, unknown>): boolean {
+  return ROLE_KEYS.some((key) => claims[key] !== undefined && claims[key] !== null);
+}
+
 /** Whether the claims name any organisation (id or slug, any spelling). Chooses a refusal's shape, never an org. */
 export function claimsAnOrganisation(claims: Record<string, unknown>): boolean {
   return ORG_CLAIM_KEYS.some((key) => claims[key] !== undefined && claims[key] !== null);
@@ -186,7 +191,7 @@ export function requireOperatorAdminStanding(
 ): "operator-admin" {
   const { door, toError } = options;
   const deny = (denied: IdentityRefusal): never => {
-    throw toError ? toError(denied) : new IdentityRefusalError(denied);
+    throw toError?.(denied) ?? new IdentityRefusalError(denied);
   };
   if (caller?.ok !== true || !caller.org || !caller.principal) {
     return deny(
