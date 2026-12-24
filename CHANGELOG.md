@@ -5,6 +5,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-24
+
+### Changed
+- `resolvePersonWithoutOrganisation` no longer refuses every credential carrying Clerk's compact organisation claim (`o`, or `o.*` keys), which session token v2 carries whenever an organisation is active. `o.id` is judged like a long organisation ID claim: an ID no mapping holds is admitted; one a mapping holds is refused `standing-not-allowed` or `organisation-not-active`. A compact claim that is not an object or has no well-formed ID, or an ID that differs from a long ID claim or between the object and dotted forms, is refused `no-verified-organisation`. A slug or role never selects an organisation. No other export changes.
+
 ## [0.47.0] - 2026-12-23
 
 ### Added
