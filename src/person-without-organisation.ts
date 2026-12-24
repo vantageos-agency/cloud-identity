@@ -49,10 +49,22 @@ export type PersonSubjectResult =
 
 const ORG_ID_CLAIMS = ["org_id", "orgId", "organizationId"] as const;
 
-/** Clerk's compact organisation claim: `o`, or `o.<field>` where the host flattens nested claims. */
-function carriesCompactOrgClaim(claims: Record<string, unknown>): boolean {
-  if (claims.o !== undefined && claims.o !== null) return true;
-  return Object.keys(claims).some((key) => key.startsWith("o.") && claims[key] !== null && claims[key] !== undefined);
+const present = (value: unknown) => value !== undefined && value !== null;
+
+/**
+ * The ID named by each form of Clerk's compact organisation claim the identity
+ * carries: the object `o`, and the `o.<field>` keys of a host that flattens
+ * nested claims. Empty when it carries neither; a form with no ID, or an `o`
+ * that is not an object, names `undefined`.
+ */
+function compactOrgIds(claims: Record<string, unknown>): unknown[] {
+  const ids: unknown[] = [];
+  const { o } = claims;
+  if (present(o)) {
+    ids.push(typeof o === "object" && !Array.isArray(o) ? (o as Record<string, unknown>).id : undefined);
+  }
+  if (Object.keys(claims).some((key) => key.startsWith("o.") && present(claims[key]))) ids.push(claims["o.id"]);
+  return ids;
 }
 
 type Refused = { ok: false; refusal: IdentityRefusal };
@@ -116,10 +128,14 @@ export async function resolvePersonSubjectFromIdentity(
  * Admits a verified person whose session is in no known organisation and
  * answers their subject and e-mail claim. This is not proof that the person is a
  * member of none: a door that must know reads its own memberships. Admitted: no organisation claim at all, or a
- * claimed organisation ID that no mapping holds. Refused, in this order:
+ * claimed organisation ID that no mapping holds. The ID is read from a long
+ * claim (`org_id`, `orgId`, `organizationId`) or from Clerk's compact claim
+ * (`o.id`, as an object or a dotted key), and judged the same way. Refused:
  *
  *   - anonymous (`no-verified-subject`);
  *   - a service account (`principal-not-a-person`);
+ *   - a compact claim that is not an object or has no ID, or whose ID differs
+ *     from a long ID claim or from its other form (`no-verified-organisation`);
  *   - a member of a known organisation: `standing-not-allowed` when active,
  *     `organisation-not-active` when not;
  *   - an ambiguous or unreadable mapping (`org-mapping-lookup-failed`, the
@@ -128,8 +144,7 @@ export async function resolvePersonSubjectFromIdentity(
  *   - an organisation named with no usable ID, a slug alone included
  *     (`no-verified-organisation`);
  *   - an organisation role with no organisation ID (`no-verified-organisation`);
- *   - organisation ID claims that disagree (`no-verified-organisation`);
- *   - Clerk's compact claim `o`, or a dotted `o.*` key (`no-verified-organisation`).
+ *   - long organisation ID claims that disagree (`no-verified-organisation`).
  *
  * @callerResolver — resolves a verified caller; consumers may derive their accepted sinks from this tag.
  */
@@ -143,22 +158,28 @@ export async function resolvePersonWithoutOrganisation(
   if (!person.ok) return person;
   const record = identity as Record<string, unknown>;
 
-  if (claimsAnOrganisation(record)) {
-    const resolved = await resolveOrgFromClaim(record, deps.orgLookups, { door });
+  const longIds = ORG_ID_CLAIMS.map((name) => record[name]).filter(present);
+  const compactIds = compactOrgIds(record);
+  const compact = compactIds.length > 0;
+  // Every ID claimed must be the compact one, so a known organisation is never
+  // hidden behind an unknown one.
+  if (compact && [...compactIds, ...longIds].some((id) => id !== compactIds[0])) {
+    return denied("no-verified-organisation", door, "The credential's organisation ID claims disagree.");
+  }
+
+  if (compact || claimsAnOrganisation(record)) {
+    const claimed = compact ? { org_id: compactIds[0] } : record;
+    const resolved = await resolveOrgFromClaim(claimed, deps.orgLookups, { door });
     if (resolved.ok) {
       return denied("standing-not-allowed", door, "This door admits a person with no organisation only.");
     }
     if (resolved.refusal.reason !== "org-mapping-not-found") return { ok: false, refusal: resolved.refusal };
     // The claim reader takes the first valid ID claim; the others must agree.
-    const ids = ORG_ID_CLAIMS.map((name) => record[name]).filter((id) => id !== undefined && id !== null);
-    if (ids.some((id) => id !== ids[0])) {
+    if (longIds.some((id) => id !== longIds[0])) {
       return denied("no-verified-organisation", door, "The credential's organisation ID claims disagree.");
     }
   } else if (claimsAnOrganisationRole(record)) {
     return denied("no-verified-organisation", door, "The credential carries an organisation role and no organisation ID.");
-  }
-  if (carriesCompactOrgClaim(record)) {
-    return denied("no-verified-organisation", door, "The credential carries a compact organisation claim.");
   }
   return { ok: true, subject: person.subject, ...readSessionEmail(record) };
 }

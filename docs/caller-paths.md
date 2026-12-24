@@ -65,7 +65,7 @@ const person = requireSessionPersonFromIdentity(await ctx.auth.getUserIdentity()
 });
 ```
 
-## A verified person with no organisation (0.47.0)
+## A verified person with no organisation (0.47.0; compact claim read since 0.48.0)
 
 A door that serves someone whose session is in no organisation the deployment
 knows calls `resolvePersonWithoutOrganisation`. It judges the session, not the
@@ -76,13 +76,13 @@ refusal }`.
 
 | Caller | Outcome |
 |---|---|
-| no organisation claim, or an organisation ID no mapping holds | admitted |
+| no organisation claim, or an organisation ID (long claim or `o.id`) no mapping holds | admitted |
 | anonymous | `no-verified-subject` |
 | a service account | `principal-not-a-person` |
 | member of a known organisation, active / inactive | `standing-not-allowed` / `organisation-not-active` |
 | ambiguous or unreadable mapping / malformed row | `org-mapping-lookup-failed` / `org-mapping-record-invalid` |
 | a slug with no ID, a role with no ID, or ID claims that disagree | `no-verified-organisation` |
-| Clerk's compact claim `o`, or a dotted `o.*` key | `no-verified-organisation` |
+| Clerk's compact claim (`o`, or dotted `o.*` keys) that is not an object or has no well-formed ID, or whose ID differs from a long ID claim or from its other form | `no-verified-organisation` |
 | service-account lookup missing or failing | `principal-lookup-failed` |
 
 The types are `PersonWithoutOrganisationDeps`, `PersonWithoutOrganisationResult`,
