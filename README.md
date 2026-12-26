@@ -73,6 +73,7 @@ Measured with esbuild on 0.23.3: the root import of `requireTenantId` is
 The long-form guides live in `docs/`, one page per topic:
 
 - [Caller paths: a person, a service, a Convex consumer](https://github.com/vantageos-agency/cloud-identity/blob/main/docs/caller-paths.md): how a host-verified identity, a machine credential and a Convex consumer each reach the tenant, under one contract.
+- [Who is calling a door](https://github.com/vantageos-agency/cloud-identity/blob/main/docs/door-caller.md): `resolveDoorCaller`, `requireServiceAccountCaller` and `assertNamespaceRead`, the answers and refusals of a consumer's door (0.49.0).
 - [Authorizing a person and wiring sign-in](https://github.com/vantageos-agency/cloud-identity/blob/main/docs/authorize.md): the authorize flow that binds an organisation, person sign-in in an MCP server, and the `/authorize-runtime` wiring.
 - [Role policy, membership, namespace writes and secrets](https://github.com/vantageos-agency/cloud-identity/blob/main/docs/role-policy.md): a minimum role over an order you supply, role-claim mapping, membership, namespace writes and secrets (0.10.0).
 - [The acting principal and the target, by ID](https://github.com/vantageos-agency/cloud-identity/blob/main/docs/principal-by-id.md): resolving the acting principal and checking the target by permanent ID, and a caller's standing (0.11.0, 0.14.0).
