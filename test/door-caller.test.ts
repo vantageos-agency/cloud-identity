@@ -312,7 +312,9 @@ describe("service account carrying a verified person", () => {
 
 describe("options", () => {
   it("an empty admin role list or door is a programming error", async () => {
-    await expect(ask(member, { adminRoles: [] })).rejects.toThrow(TypeError);
+    for (const identity of [member, svc, null]) {
+      await expect(ask(identity, { adminRoles: [] })).rejects.toThrow(TypeError);
+    }
     await expect(ask(member, { door: "" })).rejects.toThrow(TypeError);
     await expect(
       requireServiceAccountCaller(auth(svc), deps(), { door: "" }),
