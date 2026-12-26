@@ -9,6 +9,7 @@ import {
   type DoorCallerDeps,
   type DoorCallerOptions,
   IdentityRefusalError,
+  requireCallerKind,
   requireServiceAccountCaller,
   resolveDoorCaller,
 } from "../src/index.js";
@@ -348,5 +349,53 @@ describe("requireServiceAccountCaller", () => {
       throw new Error("secret");
     });
     expect(await refused(need(svc, {}, boom))).toBe("principal-lookup-failed");
+  });
+});
+
+describe("requireCallerKind", () => {
+  const reasonOf = (run: () => unknown) => {
+    try {
+      run();
+    } catch (e) {
+      expect(e).toBeInstanceOf(IdentityRefusalError);
+      return (e as IdentityRefusalError).refusal;
+    }
+    throw new Error("admitted");
+  };
+
+  it("returns the caller whose kind the door lists", async () => {
+    const who = await ask(member);
+    expect(requireCallerKind(who, "tasks:list", ["member", "org-admin"])).toBe(who);
+  });
+
+  it("relays the carried refusal of an absence unchanged", async () => {
+    for (const identity of [null, { subject: "u_new" }]) {
+      const who = await ask(identity);
+      const carried = (who as { refusal: unknown }).refusal;
+      expect(reasonOf(() => requireCallerKind(who, "other-door", ["member"]))).toBe(carried);
+    }
+  });
+
+  it("admits a caller with no organisation only where listed, anonymous never", async () => {
+    const newcomer = await ask({ subject: "u_new" });
+    expect(requireCallerKind(newcomer, "tasks:list", ["no-organisation"])).toBe(newcomer);
+    const nobody = await ask(null);
+    expect(reasonOf(() => requireCallerKind(nobody, "tasks:list", ["anonymous" as never])).reason).toBe(
+      "no-verified-subject",
+    );
+  });
+
+  it("refuses a kind the door does not list, the claimless service account included", async () => {
+    for (const identity of [svc, member]) {
+      const who = await ask(identity);
+      const refusal = reasonOf(() => requireCallerKind(who, "tasks:list", ["service-for-org"]));
+      expect(refusal).toMatchObject({ code: "RBAC_DENIED", reason: "standing-not-allowed", door: "tasks:list" });
+    }
+  });
+
+  it("an empty list or door is a programming error", async () => {
+    const who = await ask(member);
+    expect(() => requireCallerKind(who, "tasks:list", [])).toThrow(TypeError);
+    expect(() => requireCallerKind(who, "", ["member"])).toThrow(TypeError);
   });
 });
