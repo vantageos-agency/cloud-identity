@@ -361,21 +361,22 @@ export async function resolveDoorCaller(
  * `standing-not-allowed`. `anonymous` is refused whatever the list says. An
  * empty list is a programming error (TypeError), never a pass.
  *
- * @standingGate — judges a resolved scope or a verified bearer context; consumers may credit a call to it as a delegated gate.
+ * It reads `kind` and `refusal` of the answer and nothing else. It is not tagged
+ * `@standingGate`: the kinds it admits are the door's, so a call to it proves no
+ * fleet standing.
  */
-export function requireCallerKind<K extends Exclude<DoorCaller["kind"], "anonymous">>(
-  who: DoorCaller,
-  door: string,
-  allowed: readonly K[],
-): Extract<DoorCaller, { kind: K }> {
+export function requireCallerKind<
+  W extends { kind: DoorCaller["kind"]; refusal?: IdentityRefusal },
+  K extends Exclude<W["kind"], "anonymous">,
+>(who: W, door: string, allowed: readonly K[]): Extract<W, { kind: K }> {
   requireDoor(door, "requireCallerKind");
   if (!Array.isArray(allowed) || allowed.length === 0) {
     throw new TypeError("requireCallerKind: `allowed` must name at least one kind.");
   }
   if (who.kind !== "anonymous" && (allowed as readonly string[]).includes(who.kind)) {
-    return who as Extract<DoorCaller, { kind: K }>;
+    return who as Extract<W, { kind: K }>;
   }
-  if (who.kind === "anonymous" || who.kind === "no-organisation") {
+  if (who.refusal !== undefined) {
     throw new IdentityRefusalError(who.refusal);
   }
   throw deny("standing-not-allowed", door, `A caller of kind "${who.kind}" is not admitted here.`);
