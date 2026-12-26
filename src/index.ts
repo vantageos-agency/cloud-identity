@@ -230,6 +230,15 @@ export type {
   ServiceAccountRow,
   TransportAuth,
 } from "./agent-writer.js";
+// Who the caller of a door is, and the doors reserved to the fleet service account.
+export { resolveDoorCaller, requireServiceAccountCaller } from "./door-caller.js";
+export type {
+  DoorCaller,
+  DoorCallerDeps,
+  DoorCallerOptions,
+  ServiceAccountCaller,
+  ServiceAccountCallerOptions,
+} from "./door-caller.js";
 // The agent a person acts as: the one active agent that designates them, or the person.
 export { resolvePersonalAgent } from "./personal-agent.js";
 export type {
@@ -431,7 +440,7 @@ export type {
   ResolveMembershipResult,
   RequireOrgAdminInput,
 } from "./tenant-membership.js";
-export { assertNamespaceWrite } from "./namespace-write.js";
+export { assertNamespaceWrite, assertNamespaceRead } from "./namespace-write.js";
 export { timingSafeEqualSync, assertSecretSync } from "./secret-compare-sync.js";
 
 // 0.11.0 — The acting principal by ID and the target checked by ID. A name is

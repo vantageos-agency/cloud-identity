@@ -56,8 +56,10 @@ const present = (value: unknown) => value !== undefined && value !== null;
  * carries: the object `o`, and the `o.<field>` keys of a host that flattens
  * nested claims. Empty when it carries neither; a form with no ID, or an `o`
  * that is not an object, names `undefined`.
+ *
+ * @internal Shared with `./door-caller`; not exported from the package.
  */
-function compactOrgIds(claims: Record<string, unknown>): unknown[] {
+export function compactOrgIds(claims: Record<string, unknown>): unknown[] {
   const ids: unknown[] = [];
   const { o } = claims;
   if (present(o)) {

@@ -207,8 +207,11 @@ function notTheServiceAccount(door: string): IdentityRefusalError {
   );
 }
 
-/** The verified subject, read by the package from the transport. Throws on absence, malformation or failure. */
-async function subjectFromTransport(auth: TransportAuth | null | undefined, door: string): Promise<string> {
+/**
+ * The verified subject, read by the package from the transport. Throws on absence, malformation or failure.
+ * @internal Shared with `./door-caller`; not exported from the package.
+ */
+export async function subjectFromTransport(auth: TransportAuth | null | undefined, door: string): Promise<string> {
   if (auth === null || typeof auth !== "object" || typeof auth.getUserIdentity !== "function") {
     throw deny("no-verified-subject", door, "No verified identity was presented.");
   }
@@ -249,17 +252,18 @@ async function orgNamesServiceAccount(
 }
 
 /**
- * Whether the verified subject is the fleet service account, decided from
- * stored rows only: a row carrying the subject, named back by its own
- * organisation's mapping row, that resolves (`resolveActingPrincipal`) to the
- * `fleet` principal. Throws `IdentityRefusalError` RBAC_DENIED naming the door.
+ * The answer of the service-account lookup for a verified subject, as a list
+ * (`null` and `undefined` are the empty list). A lookup that is not supplied,
+ * throws or answers a non-list refuses.
+ *
+ * @internal Shared with `./door-caller`; not exported from the package.
  */
-async function requireServiceAccountSubject(
+export async function readServiceAccountRows(
   subject: string,
-  deps: AgentWriterFromIdentityDeps,
+  lookups: ServiceAccountIdentityLookups | undefined,
   door: string,
-): Promise<void> {
-  const bySubject = deps?.serviceAccountLookups?.serviceAccountsBySubject;
+): Promise<readonly unknown[]> {
+  const bySubject = lookups?.serviceAccountsBySubject;
   const lookupFailed = () =>
     deny("principal-lookup-failed", door, "The service-account lookup was not supplied or failed.");
   if (typeof bySubject !== "function") throw lookupFailed();
@@ -270,15 +274,32 @@ async function requireServiceAccountSubject(
   } catch {
     throw lookupFailed();
   }
-  if (rows === null || rows === undefined) rows = [];
+  if (rows === null || rows === undefined) return [];
   if (!Array.isArray(rows)) throw lookupFailed();
+  return rows;
+}
 
-  const own = rows.filter(
+/** @internal The rows that carry exactly this subject. */
+export function rowsOfSubject(rows: readonly unknown[], subject: string): ServiceAccountRow[] {
+  return rows.filter(
     (r): r is ServiceAccountRow =>
       r !== null && typeof r === "object" && (r as { subject?: unknown }).subject === subject,
   );
-  if (own.length === 0) throw notTheServiceAccount(door);
+}
 
+/**
+ * The `fleet` principal of the service account among the rows carrying the
+ * subject: a row named back by its own organisation's mapping row, that
+ * resolves (`resolveActingPrincipal`) to `fleet`. Throws `IdentityRefusalError`
+ * RBAC_DENIED naming the door when none does (an empty list included).
+ *
+ * @internal Shared with `./door-caller`; not exported from the package.
+ */
+export async function fleetPrincipalOfRows(
+  own: readonly ServiceAccountRow[],
+  deps: Pick<AgentWriterFromIdentityDeps, "orgLookups" | "principalLookups">,
+  door: string,
+): Promise<ActingPrincipal> {
   let last: IdentityRefusalError = notTheServiceAccount(door);
   for (const row of own) {
     const orgId = row.orgId;
@@ -302,10 +323,22 @@ async function requireServiceAccountSubject(
       last = new IdentityRefusalError(resolved.refusal);
       continue;
     }
-    if (resolved.principal.kind === "fleet" && resolved.principal.principalId === row.id) return;
+    if (resolved.principal.kind === "fleet" && resolved.principal.principalId === row.id) {
+      return resolved.principal;
+    }
     last = notTheServiceAccount(door);
   }
   throw last;
+}
+
+/** Whether the verified subject is the fleet service account, decided from stored rows only. */
+async function requireServiceAccountSubject(
+  subject: string,
+  deps: AgentWriterFromIdentityDeps,
+  door: string,
+): Promise<void> {
+  const rows = await readServiceAccountRows(subject, deps?.serviceAccountLookups, door);
+  await fleetPrincipalOfRows(rowsOfSubject(rows, subject), deps, door);
 }
 
 /** The result of `resolveAgentWriterFromIdentity`: the stored agent principal, or the refusal. */
