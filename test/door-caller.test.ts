@@ -365,7 +365,10 @@ describe("requireCallerKind", () => {
 
   it("returns the caller whose kind the door lists", async () => {
     const who = await ask(member);
-    expect(requireCallerKind(who, "tasks:list", ["member", "org-admin"])).toBe(who);
+    const admitted = requireCallerKind(who, "tasks:list", ["member", "org-admin"]);
+    expect(admitted).toBe(who);
+    // typecheck: the narrowed answer carries the organisation without a further test
+    expect(admitted.org.id).toBe(ACME);
   });
 
   it("relays the carried refusal of an absence unchanged", async () => {
