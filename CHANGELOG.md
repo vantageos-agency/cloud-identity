@@ -11,6 +11,7 @@ Additive: no existing export changes behaviour.
 
 ### Added
 - `resolveDoorCaller(auth, deps, options)` (root export, `@callerResolver`) and the types `DoorCaller`, `DoorCallerDeps`, `DoorCallerOptions`: who calls a consumer's door, from the host's auth object and lookups it supplies. Answers `anonymous`, `no-organisation`, `member`, `org-admin`, `operator-admin` (only where the door says `access: "read"`), `claimless-service-account`, `service-for-org`, `service-for-person`; refuses with `IdentityRefusalError`. The service account is recognised by subject before any organisation claim. `test/door-caller.test.ts`, `docs/door-caller.md`.
+- `requireCallerKind(who, door, allowed)` (root export, `@standingGate`): a door states the kinds it serves; an unlisted absence is refused with the refusal it carries, any other unlisted kind `standing-not-allowed`.
 - `requireServiceAccountCaller(auth, deps, { door, actingOrgId? })` (root export, `@callerResolver`) and the types `ServiceAccountCaller`, `ServiceAccountCallerOptions`: for doors reserved to the fleet service account.
 - `assertNamespaceRead(oauthCtx, namespace, door?)` (root export): the read counterpart of `assertNamespaceWrite`. `test/namespace-read.test.ts`.
 - `IdentityRefusalReason` members `claim-not-trusted`, `claim-outside-acting-org`, `person-token-not-live`, `not-a-person-token`, `person-token-no-org`, `no-read-prefixes`, `namespace-read-denied`.
