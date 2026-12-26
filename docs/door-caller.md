@@ -7,6 +7,8 @@ takes no decision about it. Added in 0.49.0.
 
 ## The answers
 
+`resolveDoorCaller` resolves to a `DoorCaller`, a union told apart by `kind`:
+
 | `kind` | Caller | Carries |
 |---|---|---|
 | `anonymous` | no identity | `refusal` |
@@ -65,7 +67,8 @@ operator organisation it refuses (`reserved-fleet-scope`).
 
 ## Doors reserved to the service account
 
-`requireServiceAccountCaller(auth, deps, { door, actingOrgId? })` returns a
+`requireServiceAccountCaller(auth, deps, options)` takes
+`ServiceAccountCallerOptions` (`{ door, actingOrgId? }`) and returns a
 `ServiceAccountCaller` (`{ subject, principal }`) or throws. A person, an
 operator admin and a service account acting for an organisation are refused
 `standing-not-allowed`.
