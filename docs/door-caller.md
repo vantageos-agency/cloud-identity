@@ -26,16 +26,25 @@ it. A subject that a service-account row carries but that does not hold (not
 named by the operator organisation, inactive, unstamped) is refused, never
 served as an ordinary member.
 
-`anonymous` and `no-organisation` are absences, not grants. A door that needs
-more throws the refusal it was given:
+`anonymous` and `no-organisation` are absences, not grants. A door states the
+kinds it serves with `requireCallerKind(who, door, allowed)`, which returns the
+caller narrowed to them:
 
 ```ts
-if (who.kind === "anonymous" || who.kind === "no-organisation") {
-  throw new IdentityRefusalError(who.refusal);
-}
+const who = requireCallerKind(await callerOf(ctx, "tasks:rename"), "tasks:rename", [
+  "member",
+  "org-admin",
+]);
 ```
 
+An absence that is not listed is refused with the refusal it carries, unchanged;
+any other unlisted kind is refused `standing-not-allowed`. `anonymous` is
+refused whatever the list says.
+
 ## What the consumer supplies
+
+Build these lookups in a function of your own and hand its result over whole;
+the example above calls such an adapter `callerOf`.
 
 `DoorCallerDeps`:
 

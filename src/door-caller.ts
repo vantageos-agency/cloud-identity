@@ -355,6 +355,33 @@ export async function resolveDoorCaller(
 }
 
 /**
+ * The door states which kinds it serves; returns the caller narrowed to them.
+ * `anonymous` and `no-organisation` not listed are refused with the refusal
+ * the answer carries, unchanged; any other unlisted kind is refused
+ * `standing-not-allowed`. `anonymous` is refused whatever the list says. An
+ * empty list is a programming error (TypeError), never a pass.
+ *
+ * @standingGate — judges a resolved scope or a verified bearer context; consumers may credit a call to it as a delegated gate.
+ */
+export function requireCallerKind<K extends Exclude<DoorCaller["kind"], "anonymous">>(
+  who: DoorCaller,
+  door: string,
+  allowed: readonly K[],
+): Extract<DoorCaller, { kind: K }> {
+  requireDoor(door, "requireCallerKind");
+  if (!Array.isArray(allowed) || allowed.length === 0) {
+    throw new TypeError("requireCallerKind: `allowed` must name at least one kind.");
+  }
+  if (who.kind !== "anonymous" && (allowed as readonly string[]).includes(who.kind)) {
+    return who as Extract<DoorCaller, { kind: K }>;
+  }
+  if (who.kind === "anonymous" || who.kind === "no-organisation") {
+    throw new IdentityRefusalError(who.refusal);
+  }
+  throw deny("standing-not-allowed", door, `A caller of kind "${who.kind}" is not admitted here.`);
+}
+
+/**
  * For a door reserved to the fleet service account: its `fleet` principal, or
  * `IdentityRefusalError` RBAC_DENIED naming the door. Organisation claims on the
  * identity are not read. Everyone else is refused `standing-not-allowed`, a

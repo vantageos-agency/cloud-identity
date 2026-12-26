@@ -231,7 +231,7 @@ export type {
   TransportAuth,
 } from "./agent-writer.js";
 // Who the caller of a door is, and the doors reserved to the fleet service account.
-export { resolveDoorCaller, requireServiceAccountCaller } from "./door-caller.js";
+export { resolveDoorCaller, requireCallerKind, requireServiceAccountCaller } from "./door-caller.js";
 export type {
   DoorCaller,
   DoorCallerDeps,
