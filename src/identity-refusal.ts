@@ -35,6 +35,15 @@ export type IdentityRefusalReason =
   | "no-verified-organisation"
   | "no-verified-subject"
   | "role-not-admin"
+  // door caller: a transport claim, and the person token behind one (0.49.0)
+  | "claim-not-trusted"
+  | "claim-outside-acting-org"
+  | "person-token-not-live"
+  | "not-a-person-token"
+  | "person-token-no-org"
+  // namespace read (0.49.0)
+  | "no-read-prefixes"
+  | "namespace-read-denied"
   // namespace write
   | "namespace-invalid"
   | "no-write-prefixes"
