@@ -45,6 +45,8 @@ describe("@callerResolver marker", () => {
         "resolveMachineCallerFromAuth",
         "resolvePersonSubjectFromIdentity",
         "resolvePersonWithoutOrganisation",
+        "resolveDoorCaller",
+        "requireServiceAccountCaller",
       ].sort(),
     );
   });
