@@ -361,9 +361,9 @@ export async function resolveDoorCaller(
  * `standing-not-allowed`. `anonymous` is refused whatever the list says. An
  * empty list is a programming error (TypeError), never a pass.
  *
- * It reads `kind` and `refusal` of the answer and nothing else. It is not tagged
- * `@standingGate`: the kinds it admits are the door's, so a call to it proves no
- * fleet standing.
+ * It reads `kind` and `refusal` of the answer and nothing else. It carries no
+ * standing-gate tag: the kinds it admits are the door's, so a call to it proves
+ * no fleet standing.
  */
 export function requireCallerKind<
   W extends { kind: DoorCaller["kind"]; refusal?: IdentityRefusal },
