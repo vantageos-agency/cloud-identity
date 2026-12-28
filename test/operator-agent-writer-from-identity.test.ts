@@ -245,7 +245,7 @@ describe("the ordinary forms still refuse the same call", () => {
   });
 
   it("resolveAgentWriter", async () => {
-    const scope = { isMaster: true, isFleetWide: true, masterSource: "service-account" };
+    const scope = { isMaster: true, fleetWide: true, masterSource: "service-account" };
     await expect(resolveAgentWriter({ scope, ...ordinary }, deps())).rejects.toMatchObject({
       refusal: { reason: "other-organisation" },
     });

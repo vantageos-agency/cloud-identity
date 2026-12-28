@@ -217,7 +217,11 @@ export type {
   AgentCallerResult,
 } from "./agent-caller.js";
 // The agent behind a write the fleet service account makes on its behalf.
-export { resolveAgentWriter, resolveAgentWriterFromIdentity } from "./agent-writer.js";
+export {
+  resolveAgentWriter,
+  resolveAgentWriterFromIdentity,
+  resolveOperatorAgentWriterFromIdentity,
+} from "./agent-writer.js";
 export type {
   AgentWriterClaim,
   AgentWriterInput,
@@ -226,6 +230,8 @@ export type {
   AgentWriterFromIdentityInput,
   AgentWriterFromIdentityDeps,
   AgentWriterFromIdentityResult,
+  OperatorAgentWriterInput,
+  OperatorAgentWriterResult,
   ServiceAccountIdentityLookups,
   ServiceAccountRow,
   TransportAuth,

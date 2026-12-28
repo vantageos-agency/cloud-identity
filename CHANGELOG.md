@@ -8,6 +8,13 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Changed
 - `test/published-surface-guard.test.ts` (c): the export surface of `dist/index.d.ts` is read by a named, unit-tested extractor that now also reads inline `export declare ...` declarations and `a as b` aliases (the exported name is `b`), and fails loudly on `export *`. Test only; no change to the package.
 
+## [0.50.0] - 2026-12-28
+
+Additive: no existing export changes behaviour.
+
+### Added
+- `resolveOperatorAgentWriterFromIdentity(auth, { verifiedActor, operatorOrgId, targetClientOrgId }, deps, { door })` (root export, `@callerResolver`) and the types `OperatorAgentWriterInput`, `OperatorAgentWriterResult`: an agent of the operator organisation writes inside a named client organisation. Admits only when the caller is the fleet service account, the agent is active and belongs to the operator organisation its proof claims, and the target exists, is active and is of kind `client`. Returns the agent as `principal` and the client organisation as `targetClientOrgId`; refuses with `RBAC_DENIED`. `resolveAgentWriter` and `resolveAgentWriterFromIdentity` still refuse this call. `test/operator-agent-writer-from-identity.test.ts`, `docs/resource-server.md`.
+
 ## [0.49.0] - 2026-12-26
 
 Additive: no existing export changes behaviour.

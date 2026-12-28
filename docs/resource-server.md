@@ -442,6 +442,48 @@ claim. Tagged `@callerResolver`. Types: `TransportAuth`,
 `AgentWriterFromIdentityInput`, `AgentWriterFromIdentityDeps`, `AgentWriterFromIdentityResult`,
 `ServiceAccountIdentityLookups`, `ServiceAccountRow`.
 
+#### An operator agent writing in a client organisation (`resolveOperatorAgentWriterFromIdentity`, 0.50.0)
+
+The two forms above admit only an agent of the organisation written in. An agent
+of the operator organisation that writes inside a client organisation uses this
+explicit form and names the client as the target. The other two keep refusing
+the same call (`other-organisation`).
+
+```js
+import { resolveOperatorAgentWriterFromIdentity } from "@vantageos/cloud-identity";
+
+const w = await resolveOperatorAgentWriterFromIdentity(
+  ctx.auth,
+  { verifiedActor, operatorOrgId, targetClientOrgId },
+  { principalLookups, orgLookups, serviceAccountLookups },
+  { door: "memories:store" },
+);
+if (!w.ok) throw toHttpError(w.refusal);
+// w.principal:         who writes ({ principalId, orgId: operator, kind: "agent" })
+// w.targetClientOrgId: where the write lands. Stamp rows with THIS, not principal.orgId.
+```
+
+It admits only when the caller is the fleet service account, the agent is active
+and belongs to the organisation its proof claims, that organisation is
+`operatorOrgId`, active and of kind `operator`, and the target exists, is active
+and is of kind `client`. All refusals are `RBAC_DENIED`:
+
+| Case | Reason |
+|---|---|
+| caller not the service account | as `resolveAgentWriterFromIdentity` |
+| no proof, or no operator organisation named | `credential-invalid` |
+| agent of a client (this one or another), or wrong claimed organisation | `other-organisation` |
+| named operator organisation not of kind operator | `standing-not-allowed` |
+| unknown / inactive agent | `principal-not-found` / `principal-inactive` |
+| no target | `target-unstamped` |
+| target unknown / inactive | `org-mapping-not-found` / `organisation-not-active` |
+| target is the operator, or not of kind client | `target-other-organisation` |
+| a lookup throws | `principal-lookup-failed` or `org-mapping-lookup-failed` |
+
+It resolves only. `assertTargetBelongsTo` still refuses this agent a client row,
+so the door compares the row's stored organisation ID with `targetClientOrgId`
+itself. Types: `OperatorAgentWriterInput`, `OperatorAgentWriterResult`.
+
 ### The agent a person acts as (`/personal-agent`)
 
 An operator may designate one agent of a person's organisation as that person's

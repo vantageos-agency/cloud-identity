@@ -39,6 +39,7 @@ import {
 import { type OrgMappingLookups, orgMappingRowSchema } from "./org-by-id.js";
 import {
   type ActingPrincipal,
+  organisationRowSchema,
   type PrincipalLookups,
   type PrincipalRow,
   resolveActingPrincipal,
@@ -393,6 +394,146 @@ export async function resolveAgentWriterFromIdentity(
   } catch (err) {
     // Every step refuses by an IdentityRefusalError built here; anything else is a
     // programming error and propagates unchanged.
+    if (err instanceof IdentityRefusalError) return { ok: false, refusal: err.refusal };
+    throw err;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// An operator agent writing in a client organisation (0.50.0)
+// ---------------------------------------------------------------------------
+
+export type OperatorAgentWriterInput = {
+  /** The transport-verified proof: the agent's stored ID and the organisation it belongs to. */
+  verifiedActor: AgentWriterClaim | null | undefined;
+  /** The operator organisation ID. A claim: its kind is read from `orgKindOf`. */
+  operatorOrgId: string | null | undefined;
+  /** The CLIENT organisation ID written in. Required: there is no default target. */
+  targetClientOrgId: string | null | undefined;
+};
+
+/**
+ * The agent and the organisation written in, apart. `principal.orgId` is the
+ * OPERATOR organisation (who writes); `targetClientOrgId` is the CLIENT
+ * organisation (where the write lands).
+ */
+export type OperatorAgentWriterResult =
+  | { ok: true; principal: ActingPrincipal; targetClientOrgId: string }
+  | { ok: false; refusal: IdentityRefusal };
+
+/** Reads the target organisation by ID: it must exist, be active and be of kind client. */
+async function requireActiveClientOrg(orgId: string, lookups: PrincipalLookups, door: string): Promise<void> {
+  const unreadable = () =>
+    deny("org-mapping-lookup-failed", door, "The target organisation could not be read, so none is resolved.");
+  if (typeof lookups.organisationById !== "function") throw unreadable();
+  let raw: unknown;
+  try {
+    raw = await lookups.organisationById(orgId);
+  } catch {
+    throw unreadable();
+  }
+  if (raw === null || raw === undefined) {
+    throw deny("org-mapping-not-found", door, "No organisation holds the target ID.");
+  }
+  const row = organisationRowSchema.safeParse(raw);
+  if (!row.success || row.data.id !== orgId) {
+    throw deny("org-mapping-record-invalid", door, "The target organisation record is not well formed.");
+  }
+  if (row.data.active !== true) {
+    throw deny("organisation-not-active", door, "The target organisation is not active.");
+  }
+  if ((await readOrgKind(orgId, lookups, door)) !== "client") {
+    throw deny("target-other-organisation", door, "The target is not a client organisation.");
+  }
+}
+
+/** The raw stored kind; a missing or throwing adapter refuses. */
+async function readOrgKind(orgId: string, lookups: PrincipalLookups, door: string): Promise<unknown> {
+  const failed = () =>
+    deny("principal-lookup-failed", door, "The organisation kind could not be read, so none is resolved.");
+  if (typeof lookups.orgKindOf !== "function") throw failed();
+  try {
+    return await lookups.orgKindOf(orgId);
+  } catch {
+    throw failed();
+  }
+}
+
+/**
+ * The EXPLICIT form for an agent of the OPERATOR organisation writing inside a
+ * named CLIENT organisation. `resolveAgentWriter` and
+ * `resolveAgentWriterFromIdentity` admit only an agent of the organisation
+ * written in, and keep refusing this call.
+ *
+ * Admits only when all hold, each read from the lookups:
+ *
+ *   1. the caller is the fleet service account (as `resolveAgentWriterFromIdentity`);
+ *   2. the proof names an agent that exists, is active and is stamped with the
+ *      organisation the proof claims, which is `operatorOrgId`;
+ *   3. that organisation is active and of kind `"operator"`;
+ *   4. `targetClientOrgId` is given, exists, is active and is of kind `"client"`.
+ *
+ * Returns `{ ok: true, principal, targetClientOrgId }`, or `{ ok: false, refusal }`
+ * (RBAC_DENIED naming the door). It resolves only: it writes nothing, and
+ * `assertTargetBelongsTo` still refuses this agent a client row, so the door
+ * compares the row's stored organisation ID with `targetClientOrgId` itself.
+ * Reasons:
+ *
+ *   - those of `resolveAgentWriterFromIdentity` for the caller;
+ *   - "credential-invalid"         no proof, or no `operatorOrgId`;
+ *   - "other-organisation"         the proof claims another organisation than
+ *     `operatorOrgId` (a client's agent), or the stored agent sits elsewhere than claimed;
+ *   - "standing-not-allowed"       the named organisation is not of kind operator;
+ *   - "principal-not-found" / "principal-inactive" / "principal-record-invalid" /
+ *     "principal-lookup-failed"    the agent, or a lookup, missed, failed or threw;
+ *   - "organisation-not-active"    the operator or the target organisation is not active;
+ *   - "target-unstamped"           no target;
+ *   - "target-other-organisation"  the target is the operator, or not of kind client;
+ *   - "org-mapping-not-found" / "org-mapping-record-invalid" / "org-mapping-lookup-failed"
+ *     the target is unknown, malformed or could not be read.
+ *
+ * @security `verifiedActor` must be the transport's own result of verifying the
+ * agent, and `targetClientOrgId` the organisation the door acts in.
+ *
+ * @callerResolver — resolves a verified caller; consumers may derive their accepted sinks from this tag.
+ */
+export async function resolveOperatorAgentWriterFromIdentity(
+  auth: TransportAuth | null | undefined,
+  input: OperatorAgentWriterInput,
+  deps: AgentWriterFromIdentityDeps,
+  options?: AgentWriterOptions,
+): Promise<OperatorAgentWriterResult> {
+  const door = options?.door ?? "resolveOperatorAgentWriterFromIdentity";
+  try {
+    const subject = await subjectFromTransport(auth, door);
+    await requireServiceAccountSubject(subject, deps, door);
+
+    const claim = verifiedActorSchema.safeParse(input?.verifiedActor);
+    if (!claim.success) {
+      throw deny("credential-invalid", door, "The call carries no verified agent identified by ID.");
+    }
+    const operatorOrgId: unknown = input.operatorOrgId;
+    if (typeof operatorOrgId !== "string" || operatorOrgId.length === 0) {
+      throw deny("credential-invalid", door, "The call names no operator organisation.");
+    }
+    if (claim.data.orgId !== operatorOrgId) {
+      throw deny("other-organisation", door, "The verified agent does not belong to the operator organisation.");
+    }
+    const principal = await resolveClaim(claim.data, operatorOrgId, deps.principalLookups, door);
+    if ((await readOrgKind(operatorOrgId, deps.principalLookups, door)) !== "operator") {
+      throw deny("standing-not-allowed", door, "The agent's organisation is not the operator organisation.");
+    }
+
+    const target: unknown = input.targetClientOrgId;
+    if (typeof target !== "string" || target.length === 0) {
+      throw deny("target-unstamped", door, "The call names no target organisation.");
+    }
+    if (target === operatorOrgId) {
+      throw deny("target-other-organisation", door, "The target is the operator organisation, not a client one.");
+    }
+    await requireActiveClientOrg(target, deps.principalLookups, door);
+    return { ok: true, principal, targetClientOrgId: target };
+  } catch (err) {
     if (err instanceof IdentityRefusalError) return { ok: false, refusal: err.refusal };
     throw err;
   }
